@@ -1,0 +1,1542 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Twolobster｜花境设计系统 | 专业安全版</title>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+
+<style>
+:root{
+  --primary:#2563eb;
+  --primary-soft:#eff6ff;
+  --border:#e5e7eb;
+  --bg:#f5f7fb;
+  --text:#1f2937;
+  --muted:#6b7280;
+  --card-radius:12px;
+  --shadow:0 8px 24px rgba(0,0,0,.06);
+  --success:#10b981;
+  --danger:#ef4444;
+}
+
+*{box-sizing:border-box}
+
+body{
+  margin:0;
+  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","Microsoft YaHei",sans-serif;
+  background:var(--bg);
+  color:var(--text);
+  line-height:1.7;
+  overflow: auto;
+}
+body.modal-open {
+  overflow: hidden;
+}
+
+/* 登录遮罩层 */
+.login-overlay {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background: rgba(0,0,0,0.75);
+  backdrop-filter: blur(4px);
+  z-index: 10000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.3s;
+}
+.login-modal {
+  background: white;
+  border-radius: 24px;
+  width: 380px;
+  max-width: 90%;
+  padding: 32px 28px;
+  box-shadow: 0 25px 40px rgba(0,0,0,0.2);
+  text-align: center;
+}
+.login-modal h2 {
+  margin: 0 0 8px;
+  font-size: 26px;
+  color: #1e293b;
+}
+.login-modal .sub {
+  color: #666;
+  margin-bottom: 28px;
+  font-size: 14px;
+}
+.login-input {
+  width: 100%;
+  padding: 12px 16px;
+  margin: 12px 0;
+  border: 1px solid #ddd;
+  border-radius: 12px;
+  font-size: 15px;
+  transition: 0.2s;
+}
+.login-input:focus {
+  border-color: var(--primary);
+  outline: none;
+  box-shadow: 0 0 0 3px rgba(37,99,235,0.2);
+}
+.remember-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin: 12px 0 20px;
+  font-size: 14px;
+}
+.btn-login {
+  background: var(--primary);
+  color: white;
+  border: none;
+  width: 100%;
+  padding: 12px;
+  border-radius: 40px;
+  font-weight: 600;
+  font-size: 16px;
+  cursor: pointer;
+  transition: 0.2s;
+}
+.btn-login:disabled {
+  background: #94a3b8;
+  cursor: not-allowed;
+}
+.error-msg {
+  color: #dc2626;
+  font-size: 13px;
+  margin-top: 12px;
+  min-height: 40px;
+}
+.countdown-tip {
+  color: #f97316;
+  font-size: 13px;
+}
+
+/* 主内容半透明遮罩效果 (未登录时) */
+.main-content {
+  transition: opacity 0.2s, filter 0.2s;
+}
+.main-content.disabled {
+  opacity: 0.5;
+  filter: blur(1px);
+  pointer-events: none;
+  user-select: none;
+}
+
+/* 原有样式保持不变 */
+.header{
+  background:#fff;
+  border-bottom:1px solid var(--border);
+}
+.header-content{
+  max-width:1200px;
+  margin:auto;
+  padding:28px 20px;
+}
+.header h1{
+  margin:0;
+  font-size:28px;
+  font-weight:700;
+  letter-spacing:-0.3px;
+}
+.header h1 small{
+  font-size:14px;
+  font-weight:400;
+  color:var(--primary);
+  margin-left:10px;
+}
+.header p{
+  margin-top:8px;
+  color:var(--muted);
+  font-size:15px;
+  letter-spacing:0.2px;
+}
+.header .eng-sub{
+  font-size:13px;
+  color:#8b9eb0;
+  margin-top:4px;
+  letter-spacing:0.5px;
+}
+.container{
+  max-width:1200px;
+  margin:32px auto;
+  padding:0 16px;
+}
+.card{
+  background:#fff;
+  border-radius:var(--card-radius);
+  box-shadow:var(--shadow);
+  padding:28px;
+  margin-bottom:32px;
+}
+.card-title{
+  font-size:20px;
+  font-weight:700;
+  padding-left:12px;
+  border-left:4px solid var(--primary);
+  margin:0 0 20px;
+}
+.section-title{
+  font-size:16px;
+  font-weight:600;
+  margin:32px 0 16px;
+  padding-bottom:10px;
+  border-bottom:1px solid var(--border);
+  text-align:left;
+}
+.hidden{
+  display:none !important;
+}
+.btn-group{
+  display:flex;
+  gap:12px;
+  flex-wrap:wrap;
+  margin-bottom:20px;
+}
+.btn{
+  background:#2b8fed;
+  color:#fff;
+  border:none;
+  padding:10px 20px;
+  border-radius:8px;
+  font-size:14px;
+  font-weight:600;
+  cursor:pointer;
+  transition: all 0.2s;
+}
+.btn-secondary{background:#fff;color:#2b8fed;border: 1px solid #2b8fed;}
+.btn-save{background:#2b8fed;color:#fff;}
+.btn-load{background:#fff;color:#2b8fed;border: 1px solid #2b8fed;}
+.btn-accent{background:#2b8fed;color:#fff;}
+.btn-outline-green{background:#fff;color:#10b981;border:1px solid #10b981;}
+.btn-outline-green:hover{background:#f0fdf4;}
+.btn:disabled, .btn-secondary:disabled, .btn-accent:disabled {
+  background: #cbd5e1;
+  border-color: #cbd5e1;
+  color: #f1f5f9;
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+.btn:hover, .btn-save:hover, .btn-accent:hover { background: #5aa9f0; }
+.btn-secondary:hover, .btn-load:hover { background: #eef5ff; border-color: #1f6bbd; color: #1f6bbd; }
+
+.table-container{
+  overflow:auto;
+  border:1px solid var(--border);
+  border-radius:10px;
+}
+table{
+  width:100%;
+  border-collapse:collapse;
+  font-size:14px;
+}
+th,td{
+  padding:12px 10px;
+  border-bottom:1px solid var(--border);
+  text-align: left;
+}
+th{
+  background:#f9fafb;
+  font-weight:600;
+}
+tr:hover{
+  background:#f1f5ff;
+}
+.role-analysis, .color-analysis{
+  display:grid;
+  grid-template-columns:repeat(auto-fit,minmax(260px,1fr));
+  gap:20px;
+}
+.analysis-card{
+  background:#f9fafb;
+  border-left:4px solid var(--primary);
+  padding:16px 18px;
+  border-radius:10px;
+  text-align:left;
+}
+.analysis-card h4{
+  margin:0 0 10px;
+  font-size:15px;
+  display:flex;
+  justify-content:space-between;
+}
+.count{
+  background:var(--primary);
+  color:#fff;
+  padding:2px 10px;
+  border-radius:999px;
+  font-size:12px;
+}
+.analysis-list{
+  padding-left:18px;
+  margin:0;
+}
+.muted{ color:var(--muted); }
+.color-dot{
+  display:inline-block;
+  width:12px;
+  height:12px;
+  border-radius:50%;
+  margin-right:6px;
+  vertical-align:middle;
+  border:1px solid rgba(0,0,0,.15);
+}
+.project-info{
+  display:flex;
+  flex-wrap:wrap;
+  gap:24px;
+  background:#f9fafb;
+  padding:20px;
+  border-radius:12px;
+  margin-bottom:28px;
+}
+.project-field{
+  flex:1;
+  min-width:180px;
+}
+.project-field label{
+  font-weight:600;
+  display:block;
+  margin-bottom:8px;
+  color:var(--text);
+}
+.project-field input{
+  width:100%;
+  padding:8px 12px;
+  border:1px solid var(--border);
+  border-radius:8px;
+  font-size:14px;
+}
+.total-percent{
+  font-weight:700;
+  font-size:24px;
+  margin-top:8px;
+}
+.total-percent.green{ color:#10b981; }
+.total-percent.red{ color:#ef4444; }
+.seedling-table-container{
+  margin-top:20px;
+  background:white;
+  border-radius:12px;
+  overflow-x:auto;
+}
+.seedling-table{
+  width:100%;
+  border-collapse:collapse;
+  font-size:14px;
+}
+.seedling-table th{
+  background:#2b8fed;
+  color:white;
+  padding:12px 10px;
+  font-weight:600;
+}
+.seedling-table td{
+  padding:10px;
+  border-bottom:1px solid #e2e8f0;
+}
+.seedling-table tr:hover{
+  background:#f8fafc;
+}
+.seedling-table .clickable-plant{
+  cursor:pointer;
+  color:#2563eb;
+  font-weight:500;
+  text-decoration:underline;
+  text-underline-offset:2px;
+}
+.bloom-table th, .bloom-table td{
+  text-align:center;
+  font-size:14px;
+  font-family:inherit;
+  padding: 4px 6px;
+}
+.bloom-name{
+  text-align:left;
+  font-weight: normal;
+}
+.bloom-table th{
+  font-weight:600;
+}
+
+/* ===== 新增：苗木意向照片模块 ===== */
+.photo-grid{
+  display:grid;
+  grid-template-columns:repeat(4, 1fr);
+  gap:22px;
+  margin-bottom:8px;
+}
+.photo-item{
+  text-align:center;
+  background:#f9fafb;
+  border:1px solid var(--border);
+  border-radius:12px;
+  padding:12px;
+  transition:box-shadow 0.2s, transform 0.2s;
+}
+.photo-item:hover{
+  box-shadow:0 10px 22px rgba(37,99,235,.12);
+  transform:translateY(-2px);
+}
+.photo-thumb{
+  width:100%;
+  aspect-ratio:4 / 3;
+  object-fit:cover;
+  border-radius:10px;
+  border:1px solid var(--border);
+  background:#eef2f7;
+  cursor:pointer;
+  display:block;
+  transition:opacity 0.2s;
+}
+.photo-thumb:hover{
+  opacity:0.88;
+}
+.photo-thumb.img-error{
+  opacity:0.35;
+  cursor:not-allowed;
+}
+.photo-name{
+  margin-top:10px;
+  font-size:14px;
+  font-weight:600;
+  color:var(--text);
+  text-align:center;
+  word-break:break-all;
+  line-height:1.4;
+}
+@media (max-width:900px){
+  .photo-grid{ grid-template-columns:repeat(2, 1fr); gap:16px; }
+}
+@media (max-width:520px){
+  .photo-grid{ grid-template-columns:1fr; }
+}
+
+.image-modal {
+  display: none;
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background: rgba(0,0,0,0.85);
+  z-index: 9999;
+  justify-content: center;
+  align-items: center;
+  cursor: pointer;
+}
+.image-modal-content {
+  max-width: 80vw;
+  max-height: 80vh;
+  background: white;
+  border-radius: 16px;
+  padding: 16px;
+  box-shadow: 0 20px 35px rgba(0,0,0,0.3);
+  text-align: center;
+}
+.image-modal-content img {
+  max-width: 100%;
+  max-height: 70vh;
+  border-radius: 12px;
+}
+.image-modal-content p {
+  margin-top: 12px;
+  font-weight: 600;
+  color: #1f2937;
+}
+footer{
+  text-align:center;
+  color:#888;
+  font-size:13px;
+  margin:40px 0;
+}
+</style>
+</head>
+<body>
+
+<!-- 登录模态框 -->
+<div id="loginOverlay" class="login-overlay">
+  <div class="login-modal">
+    <h2>花境设计系统</h2>
+    <div class="sub">FBDMS · 专业安全版</div>
+    <input type="text" id="loginUsername" class="login-input" placeholder="用户名" autocomplete="off">
+    <input type="password" id="loginPassword" class="login-input" placeholder="密码">
+    <div class="remember-row">
+      <label style="display: flex; align-items: center; gap: 6px;">
+        <input type="checkbox" id="rememberCheckbox"> 记住我（7天）
+      </label>
+    </div>
+    <button id="loginBtn" class="btn-login">登录系统</button>
+    <div id="loginError" class="error-msg"></div>
+  </div>
+</div>
+
+<!-- 主内容区域 -->
+<div id="mainContent" class="main-content disabled">
+  <div class="header">
+    <div class="header-content">
+      <h1>花境设计系统<small>FBDMS</small></h1>
+      <p>生态花境智能配置平台 · 植物角色管理 · 花期可视化 · 精准苗木表生成</p>
+      <div class="eng-sub">Flower Border Design & Management System | Smart planting · Ecological harmony · Full-cycle control</div>
+    </div>
+  </div>
+  <div class="container">
+    <div class="card">
+      <h2 class="card-title">项目信息</h2>
+      <div class="project-info">
+        <div class="project-field">
+          <label>项目名称</label>
+          <input type="text" id="projectName" placeholder="例：社区花园、滨水花境..." value="我的花境项目">
+        </div>
+        <div class="project-field">
+          <label>花境面积 (平米)</label>
+          <input type="number" id="projectArea" placeholder="总面积" value="100" step="0.1">
+        </div>
+        <div class="project-field">
+          <label>设计完成占比总和</label>
+          <div id="totalPercentDisplay" class="total-percent green">0%</div>
+          <small>根据各品种“花境占比%”自动汇总</small>
+        </div>
+      </div>
+    </div>
+    <section id="design">
+      <div class="card">
+        <h2 class="card-title">花境设计 · 品种配置表</h2>
+        <!-- 预设方案选择 -->
+        <div style="margin-bottom: 16px; display: flex; align-items: center; gap: 12px; flex-wrap: wrap;">
+          <label style="font-weight:600;">预设花境方案：</label>
+          <select id="presetSchemeSelect" style="padding:6px 12px; border-radius:8px; border:1px solid var(--border); font-size:14px;">
+            <option value="">-- 请选择 --</option>
+            <option value="scheme1">01 全部品种展示</option>
+            <option value="scheme2">02 昆玉河紫菀主题花境</option>
+            <option value="scheme3">03 蓝紫色系花境一</option>
+            <option value="scheme4">04 碎石小路花境一</option>
+            <option value="scheme5">05 碎石小路花境二</option>
+            <option value="scheme6">06 可食用花境</option>
+            <option value="scheme7">07 调味香草花境</option>
+            <option value="scheme8">08 中草药花境</option>
+
+          </select>
+          <span style="font-size:13px; color:#6b7280;">选择后自动加载方案数据</span>
+        </div>
+        <div class="btn-group">
+          <button class="btn" id="genListBtn">生成设计清单</button>
+          <button class="btn btn-secondary" id="resetBtn">重置选择</button>
+          <button class="btn btn-save" id="saveSchemeBtn">保存方案</button>
+          <button class="btn btn-load" id="loadSchemeBtn">加载方案</button>
+          <button class="btn btn-accent" id="exportPdfBtn">导出PDF报告</button>
+          <button class="btn btn-secondary" id="quickDownBtn">快速下看</button>
+          <input type="file" id="loadStateFileInput" accept=".json" style="display: none;">
+        </div>
+        <div id="flowerSelection"></div>
+      </div>
+      <div id="pdfContent">
+        <div id="designOutput" class="card hidden"></div>
+        <div id="designBloom" class="card hidden"></div>
+        <div id="designPhotos" class="card hidden"></div>
+      </div>
+      <div id="seedlingSection" class="card hidden">
+        <h2 class="card-title" id="seedlingTitle">苗木表</h2>
+        <div id="seedlingTableContainer" class="seedling-table-container"></div>
+      </div>
+    </section>
+    <div class="card" style="margin-top:0;">
+      <div class="btn-group">
+        <button class="btn" id="genSeedlingBtn">生成苗木表</button>
+        <button class="btn btn-accent" id="exportExcelBtn">导出苗木表Excel</button>
+        <button class="btn btn-secondary" id="quickUpBottomBtn">快速上看</button>
+        <button class="btn btn-secondary" id="logoutBtn">注销登录</button>
+      </div>
+    </div>
+  </div>
+  <footer>
+    <div class="qr" style="display: flex; justify-content: center; gap: 40px; flex-wrap: wrap; margin-bottom: 15px;">
+      <div style="text-align: center;">
+        <img src="images/二维码/bilibili code.jpg" alt="B站：我是李工也是涛哥" style="width: 120px; height: 120px; background: #f2f2f2;">
+        <div style="margin-top: 5px; font-size: 14px;">B站：我是李工也是涛哥</div>
+      </div>
+      <div style="text-align: center;">
+        <img src="images/二维码/xiaochengxu.jpg" alt="小程序：随手配花园" style="width: 120px; height: 120px; background: #f2f2f2;">
+        <div style="margin-top: 5px; font-size: 14px;">小程序：随手配花园</div>
+      </div>
+      <div style="text-align: center;">
+        <img src="images/二维码/office cat.jpg" alt="微信表情：办公喵日常" style="width: 120px; height: 120px; background: #f2f2f2;">
+        <div style="margin-top: 5px; font-size: 14px;">微信表情：办公喵日常</div>
+      </div>
+    </div>
+
+    <div>© Twolobster ｜ Flower Border Design & Management System | Data updated: Oct 2026 | v7.0 </div>
+    <div style="margin-top: 20px;">
+      <img src="https://visitor-badge.laobi.icu/badge?page_id=twolobster_fbdms" alt="visitor badge" />
+    </div>
+  </footer>
+</div>
+
+<div id="imageModal" class="image-modal" onclick="closeImageModal()">
+  <div class="image-modal-content" onclick="event.stopPropagation()">
+    <img id="modalImage" src="" alt="植物图片">
+    <p id="modalPlantName"></p>
+  </div>
+</div>
+
+<script>
+// ======================= 用户数据库 =======================
+const DEFAULT_USERS = [
+  { username: "T001", password: "T001", role: "advanced" },
+  { username: "T002", password: "T002", role: "advanced" },
+  { username: "T003", password: "T003", role: "advanced" },
+  { username: "YWA2026", password: "YWA2026", role: "advanced" },
+  { username: "P001", password: "P001", role: "normal" },
+  { username: "P002", password: "P002", role: "normal" },
+  { username: "P003", password: "P003", role: "normal" },
+  { username: "twolobster", password: "2026", role: "admin" }
+];
+let users = [...DEFAULT_USERS];
+
+let failCount = 0;
+let lockUntil = 0;
+let countdownInterval = null;
+let currentUser = null;
+
+// ======================= 植物数据库 (完整 158 种) =======================
+const FLOWER_DB = [
+{"id":"f1","name":"大花金鸡菊","habitat":"开阔绿地","role":"主题锚点-主角特色植物","height":"40-50cm","lifespan":"多年生","color":["黄"],"bloom":"5-9","crown":"30-40cm","thumb":"images/花境设计/f1 大花金鸡菊.jpg"},
+{"id":"f2","name":"高山紫菀","habitat":"开阔绿地","role":"结构锚点-空间定位植物","height":"60-150cm","lifespan":"多年生","color":["紫","粉","蓝"],"bloom":"9-10","crown":"40-50cm","thumb":"images/花境设计/f2 高山紫菀.jpg"},
+{"id":"f3","name":"大滨菊","habitat":["开阔绿地","林缘"],"role":"卫星锚点-配角伴生植物","height":"40-80cm","lifespan":"多年生","color":["白"],"bloom":"5-6","crown":"30-40cm","thumb":"images/花境设计/f3 大滨菊.jpg"},
+{"id":"f4","name":"赛菊芋","habitat":["开阔绿地","林缘"],"role":"主题锚点-主角特色植物","height":"60-120cm","lifespan":"多年生","color":["黄"],"bloom":"6-9","crown":"30-40cm","thumb":"images/花境设计/f4 赛菊芋.jpg"},
+{"id":"f5","name":"桔梗","habitat":"开阔绿地","role":"卫星锚点-配角伴生植物","height":"40-80cm","lifespan":"多年生","color":["蓝紫"],"bloom":"7-8","crown":"20-30cm","thumb":"images/花境设计/f5 桔梗.jpg"},
+{"id":"f6","name":"柳叶马鞭草","habitat":"开阔绿地","role":"自由浮动-特约散点植物","height":"90-150cm","lifespan":"一年生","color":["紫"],"bloom":"5-9","crown":"20-25cm","thumb":"images/花境设计/f6 柳叶马鞭草.jpg"},
+{"id":"f7","name":"紫松果菊","habitat":"开阔绿地","role":"主题锚点-主角特色植物","height":"60-90cm","lifespan":"多年生","color":["粉"],"bloom":"6-9","crown":"40-50cm","thumb":"images/花境设计/f7 紫松果菊.jpg"},
+{"id":"f8","name":"甘野菊","habitat":"林缘","role":"卫星锚点-配角伴生植物","height":"60-90cm","lifespan":"多年生","color":["黄"],"bloom":"10-11","crown":"50-80cm","thumb":"images/花境设计/f8 甘野菊.jpg"},
+{"id":"f9","name":"‘蓝山’林荫鼠尾草","habitat":"开阔绿地","role":"主题锚点-主角特色植物","height":"35-40cm","lifespan":"多年生","color":["蓝紫"],"bloom":"5-7，9-10","crown":"40-50cm","thumb":"images/花境设计/f9 蓝山林荫鼠尾草.jpg"},
+{"id":"f10","name":"*德国鸢尾","habitat":"开阔绿地","role":"卫星锚点-配角伴生植物","height":"30-40cm","lifespan":"多年生","color":["紫","黄"],"bloom":"5-6","crown":"30-40cm","thumb":"images/花境设计/f10 德国鸢尾.jpg"},
+{"id":"f11","name":"‘皇冠'蓍草","habitat":"开阔绿地","role":"主题锚点-主角特色植物","height":"60-80cm","lifespan":"多年生","color":["黄"],"bloom":"6-8","crown":"20-30cm","thumb":"images/花境设计/f11 皇冠蓍草.jpg"},
+{"id":"f12","name":"白花山桃草","habitat":"开阔绿地","role":"卫星锚点-配角伴生植物","height":"60-100cm","lifespan":"多年生","color":["白"],"bloom":"5-10","crown":"60-80cm","thumb":"images/花境设计/f12 白花山桃草.jpg"},
+{"id":"f13","name":"‘蓝色忧伤’荆芥","habitat":"开阔绿地","role":"卫星锚点-配角伴生植物","height":"45-60cm","lifespan":"多年生","color":["蓝紫"],"bloom":"5-7，10","crown":"60-90cm","thumb":"images/花境设计/f13 蓝色忧伤荆芥.jpg"},
+{"id":"f14","name":"‘紫雾’荆芥","habitat":"开阔绿地","role":"基质锚点-群演填充植物","height":"10-20cm","lifespan":"多年生","color":["蓝紫"],"bloom":"5-6，10","crown":"75cm","thumb":"images/花境设计/f14 紫雾荆芥.jpg"},
+{"id":"f15","name":"‘达尔文之蓝’婆婆纳","habitat":"开阔绿地","role":"主题锚点-主角特色植物","height":"25-30cm","lifespan":"多年生","color":["紫"],"bloom":"5-7","crown":"20-25cm","thumb":"images/花境设计/f15 达尔文之蓝婆婆纳.jpg"},
+{"id":"f16","name":"绵毛水苏","habitat":"开阔绿地","role":"卫星锚点-配角伴生植物","height":"30-60cm","lifespan":"多年生","color":["紫"],"bloom":"5-7","crown":"30-40cm","thumb":"images/花境设计/f16 绵毛水苏.jpg"},
+{"id":"f17","name":"百里香","habitat":"开阔绿地","role":"基质锚点-群演填充植物","height":"15-20cm","lifespan":"多年生","color":["粉"],"bloom":"6-7","crown":"20-30cm","thumb":"images/花境设计/f17 百里香.jpg"},
+{"id":"f18","name":"柳叶白菀","habitat":"开阔绿地","role":"结构锚点-空间定位植物","height":"80-130cm","lifespan":"多年生","color":["白"],"bloom":"9-10","crown":"50-60cm","thumb":"images/花境设计/f18 柳叶白菀.jpg"},
+{"id":"f19","name":"‘蓝碟’鸽子蓝盆花","habitat":"开阔绿地","role":"卫星锚点-配角伴生植物","height":"20-25cm","lifespan":"多年生","color":["蓝"],"bloom":"5-7","crown":"20-30cm","thumb":"images/花境设计/f19 蓝盆花.jpg"},
+{"id":"f20","name":"山韭","habitat":"开阔绿地","role":"卫星锚点-配角伴生植物","height":"20-35cm","lifespan":"多年生","color":["粉"],"bloom":"6-7","crown":"15-20cm","thumb":"images/花境设计/f20 山韭.jpg"},
+{"id":"f21","name":"地榆","habitat":"开阔绿地","role":"卫星锚点-配角伴生植物","height":"80-150cm","lifespan":"多年生","color":["紫红"],"bloom":"7-9","crown":"40-45cm","thumb":"images/花境设计/f21 地榆.jpg"},
+{"id":"f22","name":"千叶蓍","habitat":"开阔绿地","role":"卫星锚点-配角伴生植物","height":"30-40cm","lifespan":"多年生","color":["粉","红","黄","白"],"bloom":"5-7","crown":"30-40cm","thumb":"images/花境设计/f22 千叶蓍.jpg"},
+{"id":"f23","name":"中华景天","habitat":"开阔绿地","role":"基质锚点-群演填充植物","height":"10-15cm","lifespan":"多年生","color":["绿"],"bloom":"4-11","crown":"15-20cm","thumb":"images/花境设计/f23 中华景天.jpg"},
+{"id":"f24","name":"八宝景天","habitat":"开阔绿地","role":"卫星锚点-配角伴生植物","height":"40-50cm","lifespan":"多年生","color":["粉"],"bloom":"7-9","crown":"20-35cm","thumb":"images/花境设计/f24 八宝景天.jpg"},
+{"id":"f25","name":"藁本","habitat":"开阔绿地","role":"卫星锚点-配角伴生植物","height":"30-50cm","lifespan":"多年生","color":["白"],"bloom":"8-10","crown":"20-30cm","thumb":"images/花境设计/f25 藁本.jpg"},
+{"id":"f26","name":"蓝羊茅","habitat":"开阔绿地","role":"基质锚点-群演填充植物","height":"30-35cm","lifespan":"多年生","color":["蓝"],"bloom":"5-11","crown":"20-30cm","thumb":"images/花境设计/f26 蓝羊茅.jpg"},
+{"id":"f27","name":"‘卡尔’拂子茅","habitat":"开阔绿地","role":"结构锚点-空间定位植物","height":"80-120cm","lifespan":"多年生","color":["黄"],"bloom":"6-8","crown":"40-50cm","thumb":"images/花境设计/f27 卡尔拂子茅.jpg"},
+{"id":"f28","name":"‘小兔子’狼尾草","habitat":"开阔绿地","role":"卫星锚点-配角伴生植物","height":"40-60cm","lifespan":"多年生","color":["黄"],"bloom":"8-9","crown":"40-50cm","thumb":"images/花境设计/f28 小兔子狼尾草.jpg"},
+{"id":"f29","name":"荚果蕨","habitat":["林缘","林地"],"role":"基质锚点-群演填充植物","height":"40-60cm","lifespan":"多年生","color":["绿"],"bloom":"5-10","crown":"20-30cm","thumb":"images/花境设计/f29 荚果蕨.jpg"},
+{"id":"f30","name":"*紫露草","habitat":["林缘","林地"],"role":"基质锚点-群演填充植物","height":"40-60cm","lifespan":"多年生","color":["紫"],"bloom":"5-6","crown":"30-50cm","thumb":"images/花境设计/f30 紫露草.jpg"},
+{"id":"f31","name":"蛇鞭菊","habitat":["开阔绿地","林缘"],"role":"卫星锚点-配角伴生植物","height":"50-80cm","lifespan":"多年生","color":["紫"],"bloom":"7-8","crown":"30-40cm","thumb":"images/花境设计/f31 蛇鞭菊.jpg"},
+{"id":"f32","name":"*大麻叶泽兰","habitat":["开阔绿地","林缘"],"role":"结构锚点-空间定位植物","height":"120-150cm","lifespan":"多年生","color":["粉"],"bloom":"8-10","crown":"40-50cm","thumb":"images/花境设计/f32 大麻叶泽兰.jpg"},
+{"id":"f33","name":"连钱草","habitat":["林缘","林地"],"role":"基质锚点-群演填充植物","height":"10-20cm","lifespan":"多年生","color":["淡紫"],"bloom":"3-5","crown":"20-30cm","thumb":"images/花境设计/f33 连钱草.jpg"},
+{"id":"f34","name":"假龙头","habitat":"开阔绿地","role":"卫星锚点-配角伴生植物","height":"50-60cm","lifespan":"多年生","color":["粉"],"bloom":"6-9","crown":"25-35cm","thumb":"images/花境设计/f34 假龙头.jpg"},
+{"id":"f35","name":"华北香薷","habitat":"开阔绿地","role":"结构锚点-空间定位植物","height":"80-150cm","lifespan":"多年生","color":["紫"],"bloom":"9-10","crown":"50-60cm","thumb":"images/花境设计/f35 华北香薷.jpg"},
+{"id":"f36","name":"美丽月见草","habitat":["开阔绿地","林缘"],"role":"卫星锚点-配角伴生植物","height":"40-50cm","lifespan":"多年生","color":["粉"],"bloom":"5-8","crown":"20-30cm","thumb":"images/花境设计/f36 美丽月见草.jpg"},
+{"id":"f37","name":"*射干","habitat":"开阔绿地","role":"卫星锚点-配角伴生植物","height":"50-70cm","lifespan":"多年生","color":["橙"],"bloom":"6-8","crown":"15-20cm","thumb":"images/花境设计/f37 射干.jpg"},
+{"id":"f38","name":"*马利筋","habitat":"开阔绿地","role":"自由浮动-特约散点植物","height":"80-100cm","lifespan":"一年生","color":["橙","黄"],"bloom":"3-11","crown":"30-40cm","thumb":"images/花境设计/f38 马利筋.jpg"},
+{"id":"f39","name":"*醉鱼草","habitat":["开阔绿地","林缘"],"role":"结构锚点-空间定位植物","height":"100-300cm","lifespan":"多年生","color":["紫","白","粉"],"bloom":"6-10","crown":"40-60cm","thumb":"images/花境设计/f39 醉鱼草.jpg"},
+{"id":"f40","name":"*毛茛","habitat":["开阔绿地","林缘"],"role":"卫星锚点-配角伴生植物","height":"30-70cm","lifespan":"多年生","color":["黄"],"bloom":"4-8","crown":"20-30cm","thumb":"images/花境设计/f40 毛茛.jpg"},
+{"id":"f41","name":"蓝雪花","habitat":"林缘","role":"卫星锚点-配角伴生植物","height":"80-120cm","lifespan":"多年生","color":["蓝"],"bloom":"7-9","crown":"20-30cm","thumb":"images/花境设计/f41 蓝雪花.jpg"},
+{"id":"f42","name":"龙牙草","habitat":["林缘","林地"],"role":"卫星锚点-配角伴生植物","height":"40-60cm","lifespan":"多年生","color":["黄"],"bloom":"5-12","crown":"30-40cm","thumb":"images/花境设计/f42 龙牙草.jpg"},
+{"id":"f43","name":"夏枯草","habitat":"开阔绿地","role":"基质锚点-群演填充植物","height":"20-30cm","lifespan":"多年生","color":["紫"],"bloom":"4-6","crown":"20-30cm","thumb":"images/花境设计/f43 夏枯草.jpg"},
+{"id":"f44","name":"*玉簪","habitat":["林缘","林地"],"role":"基质锚点-群演填充植物","height":"30-80cm","lifespan":"多年生","color":["白"],"bloom":"7-8","crown":"30-40cm","thumb":"images/花境设计/f44 玉簪.jpg"},
+{"id":"f45","name":"朝雾草","habitat":"开阔绿地","role":"卫星锚点-配角伴生植物","height":"20-25cm","lifespan":"多年生","color":["白"],"bloom":"7-8","crown":"15-20cm","thumb":"images/花境设计/f45 朝雾草.jpg"},
+{"id":"f46","name":"*耧斗菜","habitat":"林缘","role":"卫星锚点-配角伴生植物","height":"30-40cm","lifespan":"多年生","color":["紫"],"bloom":"5-7","crown":"35-45cm","thumb":"images/花境设计/f46 耧斗菜.jpg"},
+{"id":"f47","name":"*蓝雾草（裂叶锥托泽兰）","habitat":"开阔绿地","role":"卫星锚点-配角伴生植物","height":"40-50cm","lifespan":"多年生","color":["蓝紫"],"bloom":"5-9","crown":"20-30cm","thumb":"images/花境设计/f47 蓝雾草（裂叶锥托泽兰）.jpg"},
+{"id":"f48","name":"大花葱（巨韭）","habitat":"开阔绿地","role":"自由浮动-特约散点植物","height":"35-60cm","lifespan":"多年生","color":["紫","紫红","白"],"bloom":"5-6","crown":"30-45cm","thumb":"images/花境设计/f48 大花葱（巨韭）.jpg"},
+{"id":"f49","name":"*落新妇","habitat":["林缘","林地"],"role":"结构锚点-空间定位植物","height":"40-70cm","lifespan":"多年生","color":["紫","紫红","白","粉"],"bloom":"7-8","crown":"20-30cm","thumb":"images/花境设计/f49 落新妇.jpg"},
+{"id":"f50","name":"*马蔺","habitat":"开阔绿地","role":"卫星锚点-配角伴生植物","height":"40-60cm","lifespan":"多年生","color":["蓝"],"bloom":"4-5","crown":"20-30cm","thumb":"images/花境设计/f50 马蔺.jpg"},
+{"id":"f51","name":"*大叶铁线莲","habitat":["林缘","林地"],"role":"结构锚点-空间定位植物","height":"80-120cm","lifespan":"多年生","color":["蓝"],"bloom":"7-8","crown":"30-40cm","thumb":"images/花境设计/f51 大叶铁线莲.jpg"},
+{"id":"f52","name":"丽色画眉草","habitat":["开阔绿地","林缘"],"role":"卫星锚点-配角伴生植物","height":"50-60cm","lifespan":"多年生","color":["紫"],"bloom":"5-11","crown":"40-50cm","thumb":"images/花境设计/f52 丽色画眉草.jpg"},
+{"id":"f53","name":"披针叶苔草","habitat":["林缘","林地"],"role":"基质锚点-群演填充植物","height":"20-30cm","lifespan":"多年生","color":["绿"],"bloom":"3-4","crown":"20-30cm","thumb":"images/花境设计/f53 披针叶苔草.jpg"},
+{"id":"f54","name":"涝峪苔草","habitat":["林缘","林地"],"role":"基质锚点-群演填充植物","height":"25-35cm","lifespan":"多年生","color":["绿"],"bloom":"3-4","crown":"20-30cm","thumb":"images/花境设计/f54 涝峪苔草.jpg"},
+{"id":"f55","name":"*芸香","habitat":"开阔绿地","role":"卫星锚点-配角伴生植物","height":"60-80cm","lifespan":"多年生","color":["黄"],"bloom":"7-8","crown":"30-40cm","thumb":"images/花境设计/f55 芸香.jpg"},
+{"id":"f56","name":"宿根亚麻","habitat":["开阔绿地","林缘"],"role":"卫星锚点-配角伴生植物","height":"40-50cm","lifespan":"多年生","color":["蓝"],"bloom":"4-6","crown":"25-30cm","thumb":"images/花境设计/f56 宿根亚麻.jpg"},
+{"id":"f57","name":"绢毛匍匐委陵菜","habitat":["开阔绿地","林缘"],"role":"基质锚点-群演填充植物","height":"5-20cm","lifespan":"多年生","color":["黄"],"bloom":"4-6","crown":"10-20cm","thumb":"images/花境设计/f57 绢毛匍匐委陵菜.jpg"},
+{"id":"f58","name":"垂盆草","habitat":["开阔绿地","林缘"],"role":"基质锚点-群演填充植物","height":"5-20cm","lifespan":"多年生","color":["黄"],"bloom":"5-6","crown":"10-20cm","thumb":"images/花境设计/f58 垂盆草.jpg"},
+{"id":"f59","name":"青绿苔草","habitat":["林缘","林地"],"role":"基质锚点-群演填充植物","height":"15-30cm","lifespan":"多年生","color":["绿"],"bloom":"4-5","crown":"20-30cm","thumb":"images/花境设计/f59 青绿苔草.jpg"},
+{"id":"f60","name":"紫菀","habitat":"开阔绿地","role":"主题锚点-主角特色植物","height":"40-50cm","lifespan":"多年生","color":["紫"],"bloom":"9-10","crown":"30-45cm","thumb":"images/花境设计/f60 紫菀.jpg"},
+{"id":"f61","name":"裂叶金光菊","habitat":"开阔绿地","role":"结构锚点-空间定位植物","height":"150-200cm","lifespan":"多年生","color":["黄"],"bloom":"6-8","crown":"30-40cm","thumb":"images/花境设计/f61 裂叶金光菊.jpg"},
+{"id":"f62","name":"冬凌草","habitat":["开阔绿地","林缘"],"role":"卫星锚点-配角伴生植物","height":"30-130cm","lifespan":"多年生","color":["蓝"],"bloom":"8-10","crown":"40-50cm","thumb":"images/花境设计/f62 冬凌草.jpg"},
+{"id":"f63","name":"水杨梅","habitat":"开阔绿地","role":"基质锚点-群演填充植物","height":"20-25cm","lifespan":"多年生","color":["黄"],"bloom":"4-6","crown":"30-35cm","thumb":"images/花境设计/f63 水杨梅.jpg"},
+{"id":"f64","name":"紫花地丁","habitat":["开阔绿地","林缘","林地"],"role":"基质锚点-群演填充植物","height":"10-15cm","lifespan":"多年生","color":["紫"],"bloom":"4-5","crown":"10-20cm","thumb":"images/花境设计/f64 紫花地丁.jpg"},
+{"id":"f65","name":"蒲棒菊","habitat":"开阔绿地","role":"卫星锚点-配角伴生植物","height":"40-50cm","lifespan":"多年生","color":["黄"],"bloom":"6-8","crown":"45-55cm","thumb":"images/花境设计/f65 蒲棒菊.jpg"},
+{"id":"f66","name":"蓝刺头","habitat":["开阔绿地","林缘"],"role":"卫星锚点-配角伴生植物","height":"30-40cm","lifespan":"多年生","color":["蓝","蓝紫"],"bloom":"6-8","crown":"30-40cm","thumb":"images/花境设计/f66 蓝刺头.jpg"},
+{"id":"f67","name":"硫磺菊","habitat":"开阔绿地","role":"自由浮动-特约散点植物","height":"30-40cm","lifespan":"一年生","color":["橙","黄","红"],"bloom":"6-10","crown":"30-40cm","thumb":"images/花境设计/f67 硫磺菊.jpg"},
+{"id":"f68","name":"刺芹","habitat":["开阔绿地","林缘"],"role":"卫星锚点-配角伴生植物","height":"30-40cm","lifespan":"多年生","color":["紫"],"bloom":"5-6","crown":"30-35cm","thumb":"images/花境设计/f68 刺芹.jpg"},
+{"id":"f69","name":"美国薄荷","habitat":"开阔绿地","role":"卫星锚点-配角伴生植物","height":"70-75cm","lifespan":"多年生","color":["红","紫"],"bloom":"7-8","crown":"30-40cm","thumb":"images/花境设计/f69 美国薄荷.jpg"},
+{"id":"f70","name":"火尾抱茎蓼","habitat":"林缘","role":"结构锚点-空间定位植物","height":"40-60cm","lifespan":"多年生","color":["红"],"bloom":"6-10","crown":"30-50cm","thumb":"images/花境设计/f70 火尾抱茎蓼.jpg"},
+{"id":"f71","name":"千日红","habitat":"开阔绿地","role":"自由浮动-特约散点植物","height":"20-60cm","lifespan":"一年生","color":["紫红"],"bloom":"6-9","crown":"30-40cm","thumb":"images/花境设计/f71 千日红.jpg"},
+{"id":"f72","name":"*虞美人","habitat":["开阔绿地","林缘"],"role":"自由浮动-特约散点植物","height":"25-90cm","lifespan":"一年生","color":["橙","黄","紫","白","红"],"bloom":"5-7","crown":"30-40cm","thumb":"images/花境设计/f72 虞美人.jpg"},
+{"id":"f73","name":"千屈菜","habitat":"开阔绿地","role":"主题锚点-主角特色植物","height":"60-100cm","lifespan":"多年生","color":["紫"],"bloom":"7-8","crown":"30-40cm","thumb":"images/花境设计/f73 千屈菜.jpg"},
+{"id":"f74","name":"美国石竹（须苞石竹）","habitat":"林缘","role":"基质锚点-群演填充植物","height":"30-60cm","lifespan":"多年生","color":["粉","紫"],"bloom":"5-10","crown":"20-30cm","thumb":"images/花境设计/f74 美国石竹（须苞石竹）.jpg"},
+{"id":"f75","name":"蒲公英","habitat":"开阔绿地","role":"基质锚点-群演填充植物","height":"10-15cm","lifespan":"多年生","color":["黄"],"bloom":"4-9","crown":"20-30cm","thumb":"images/花境设计/f75 蒲公英.jpg"},
+{"id":"f76","name":"宿根天人菊","habitat":"开阔绿地","role":"卫星锚点-配角伴生植物","height":"35-40cm","lifespan":"多年生","color":["橙"],"bloom":"6-10","crown":"30-40cm","thumb":"images/花境设计/f76 宿根天人菊.jpg"},
+{"id":"f77","name":"红花钓钟柳","habitat":"开阔绿地","role":"卫星锚点-配角伴生植物","height":"40-60cm","lifespan":"多年生","color":["红"],"bloom":"5-6","crown":"20-30cm","thumb":"images/花境设计/f77 红花钓钟柳.jpg"},
+{"id":"f78","name":"*一枝黄花","habitat":["林缘","林地"],"role":"结构锚点-空间定位植物","height":"90-120cm","lifespan":"多年生","color":["黄"],"bloom":"7-8","crown":"50-60cm","thumb":"images/花境设计/f78 一枝黄花.jpg"},
+{"id":"f79","name":"火炬花","habitat":"开阔绿地","role":"卫星锚点-配角伴生植物","height":"80-100cm","lifespan":"多年生","color":["橙"],"bloom":"7-9","crown":"40-45cm","thumb":"images/花境设计/f79 火炬花.jpg"},
+{"id":"f80","name":"*堆心菊","habitat":"开阔绿地","role":"卫星锚点-配角伴生植物","height":"80-100cm","lifespan":"多年生","color":["黄"],"bloom":"7-9","crown":"40-60cm","thumb":"images/花境设计/f80 堆心菊.jpg"},
+{"id":"f81","name":"紫斑风铃草","habitat":["开阔绿地","林缘"],"role":"卫星锚点-配角伴生植物","height":"30-40cm","lifespan":"多年生","color":["粉","紫"],"bloom":"6-8","crown":"30-40cm","thumb":"images/花境设计/f81 紫斑风铃草.jpg"},
+{"id":"f82","name":"藿香","habitat":"开阔绿地","role":"卫星锚点-配角伴生植物","height":"60-80cm","lifespan":"多年生","color":["蓝紫"],"bloom":"7-8","crown":"50-60cm","thumb":"images/花境设计/f82 藿香.jpg"},
+{"id":"f83","name":"玉带草","habitat":"开阔绿地","role":"基质锚点-群演填充植物","height":"50-60cm","lifespan":"多年生","color":["紫"],"bloom":"6-7","crown":"30-40cm","thumb":"images/花境设计/f83 玉带草.jpg"},
+{"id":"f84","name":"*唐松草","habitat":["开阔绿地","林缘"],"role":"卫星锚点-配角伴生植物","height":"50-80cm","lifespan":"多年生","color":["白"],"bloom":"6-7","crown":"30-40cm","thumb":"images/花境设计/f84 唐松草.jpg"},
+{"id":"f85","name":"芒颖大麦草","habitat":"开阔绿地","role":"卫星锚点-配角伴生植物","height":"30-40cm","lifespan":"多年生","color":["粉"],"bloom":"5-6","crown":"25-35cm","thumb":"images/花境设计/f85 芒颖大麦草.jpg"},
+{"id":"f86","name":"重金属柳枝稷","habitat":"开阔绿地","role":"结构锚点-空间定位植物","height":"80-150cm","lifespan":"多年生","color":["绿"],"bloom":"7-10","crown":"50-60cm","thumb":"images/花境设计/f86 重金属柳枝稷.jpg"},
+{"id":"f87","name":"黄花败酱","habitat":"开阔绿地","role":"结构锚点-空间定位植物","height":"100-180cm","lifespan":"多年生","color":["黄"],"bloom":"7-8","crown":"30-40cm","thumb":"images/花境设计/f87 黄花败酱.jpg"},
+{"id":"f88","name":"*荷包牡丹","habitat":"林缘","role":"卫星锚点-配角伴生植物","height":"25-35cm","lifespan":"多年生","color":["粉","紫"],"bloom":"4-6","crown":"30-40cm","thumb":"images/花境设计/f88 荷包牡丹.jpg"},
+{"id":"f89","name":"斑叶芒","habitat":"开阔绿地","role":"结构锚点-空间定位植物","height":"100-150cm","lifespan":"多年生","color":["黄"],"bloom":"9-11","crown":"60-80cm","thumb":"images/花境设计/f89 斑叶芒.jpg"},
+{"id":"f90","name":"细叶芒","habitat":"开阔绿地","role":"结构锚点-空间定位植物","height":"100-150cm","lifespan":"多年生","color":["红"],"bloom":"9-11","crown":"60-80cm","thumb":"images/花境设计/f90 细叶芒.jpg"},
+{"id":"f91","name":"毛地黄吊钟柳","habitat":["开阔绿地","林缘"],"role":"结构锚点-空间定位植物","height":"50-80cm","lifespan":"多年生","color":["粉","白","蓝紫"],"bloom":"5-6","crown":"25-30cm","thumb":"images/花境设计/f91 毛地黄吊钟柳.jpg"},
+{"id":"f92","name":"晨光芒","habitat":"开阔绿地","role":"结构锚点-空间定位植物","height":"100-200cm","lifespan":"多年生","color":["褐"],"bloom":"9-11","crown":"60-80cm","thumb":"images/花境设计/f92 晨光芒.jpg"},
+{"id":"f93","name":"芨芨草","habitat":"开阔绿地","role":"主题锚点-主角特色植物","height":"50-200cm","lifespan":"多年生","color":["绿"],"bloom":"6-9","crown":"40-50cm","thumb":"images/花境设计/f93 芨芨草.jpg"},
+{"id":"f94","name":"*大花萱草","habitat":["开阔绿地","林缘"],"role":"卫星锚点-配角伴生植物","height":"60-90cm","lifespan":"多年生","color":["黄","橙"],"bloom":"6-7","crown":"25-30cm","thumb":"images/花境设计/f94 大花萱草.jpg"},
+{"id":"f95","name":"卵叶紫菀","habitat":"开阔绿地","role":"主题锚点-主角特色植物","height":"50-60cm","lifespan":"多年生","color":["蓝紫"],"bloom":"9-10","crown":"40-50cm","thumb":"images/花境设计/f95 卵叶紫菀.jpg"},
+{"id":"f96","name":"鞑靼紫菀","habitat":"开阔绿地","role":"主题锚点-主角特色植物","height":"50-60cm","lifespan":"多年生","color":["粉"],"bloom":"9-10","crown":"40-50cm","thumb":"images/花境设计/f96 鞑靼紫菀.jpg"},
+{"id":"f97","name":"波斯菊","habitat":"开阔绿地","role":"自由浮动-特约散点植物","height":"80-150cm","lifespan":"一年生","color":["粉","白","红"],"bloom":"6-8","crown":"30-60cm","thumb":"images/花境设计/f97 波斯菊.jpg"},
+{"id":"f98","name":"柳叶星河","habitat":"开阔绿地","role":"结构锚点-空间定位植物","height":"60-120cm","lifespan":"多年生","color":["白"],"bloom":"5-10","crown":"30-50cm","thumb":"images/花境设计/f98 柳叶星河.jpg"},
+{"id":"f99","name":"薰衣草","habitat":"开阔绿地","role":"主题锚点-主角特色植物","height":"35-45cm","lifespan":"一年生","color":["紫"],"bloom":"5-10","crown":"35-45cm","thumb":"images/花境设计/f99 薰衣草.jpg"},
+{"id":"f100","name":"金盏菊","habitat":"开阔绿地","role":"自由浮动-特约散点植物","height":"20-75cm","lifespan":"一年生","color":["黄","橙"],"bloom":"4-9","crown":"30-40cm","thumb":"images/花境设计/f100 金盏菊.jpg"},
+{"id":"f101","name":"芍药","habitat":["开阔绿地","林缘"],"role":"主题锚点-主角特色植物","height":"50-80cm","lifespan":"多年生","color":["粉","白","红","紫"],"bloom":"5-6","crown":"40-50cm","thumb":"images/花境设计/f101 芍药.jpg"},
+{"id":"f102","name":"牡丹","habitat":["开阔绿地","林缘"],"role":"主题锚点-主角特色植物","height":"80-150cm","lifespan":"多年生","color":["粉","白","黄","红","紫"],"bloom":"4-5","crown":"60-120cm","thumb":"images/花境设计/f102 牡丹.jpg"},
+{"id":"f103","name":"粉花绣线菊","habitat":["开阔绿地","林缘"],"role":"主题锚点-主角特色植物","height":"50-60cm","lifespan":"多年生","color":["粉"],"bloom":"5-7","crown":"40-50cm","thumb":"images/花境设计/f103 粉花绣线菊.jpg"},
+{"id":"f104","name":"矾根","habitat":["开阔绿地","林缘","林地"],"role":"主题锚点-主角特色植物","height":"20-35cm","lifespan":"多年生","color":["紫","白","粉","黄"],"bloom":"5-10","crown":"30-40cm","thumb":"images/花境设计/f104 矾根.jpg"},
+{"id":"f105","name":"北葱","habitat":"开阔绿地","role":"主题锚点-主角特色植物","height":"20-25cm","lifespan":"多年生","color":["粉","紫"],"bloom":"6-7","crown":"20-30cm","thumb":"images/花境设计/f105 北葱.jpg"},
+{"id":"f106","name":"贯叶金丝桃","habitat":["开阔绿地","林缘"],"role":"主题锚点-主角特色植物","height":"30-80cm","lifespan":"多年生","color":["黄"],"bloom":"7-8","crown":"30-60cm","thumb":"images/花境设计/f106 贯叶金丝桃.jpg"},
+{"id":"f107","name":"剪秋萝","habitat":["开阔绿地","林缘"],"role":"主题锚点-主角特色植物","height":"30-60cm","lifespan":"多年生","color":["红"],"bloom":"6-8","crown":"25-35cm","thumb":"images/花境设计/f107 剪秋萝.jpg"},
+{"id":"f108","name":"*毛地黄","habitat":"开阔绿地","role":"主题锚点-主角特色植物","height":"45-60cm","lifespan":"一年生","color":["粉","红","黄"],"bloom":"5-9","crown":"30-40cm","thumb":"images/花境设计/f108 毛地黄.jpg"},
+{"id":"f109","name":"*无尽夏绣球花","habitat":"林缘","role":"主题锚点-主角特色植物","height":"50-80cm","lifespan":"多年生","color":["粉","蓝"],"bloom":"6-9","crown":"40-60cm","thumb":"images/花境设计/f109 无尽夏绣球花.jpg"},
+{"id":"f110","name":"皱叶剪秋萝","habitat":"开阔绿地","role":"主题锚点-主角特色植物","height":"40-80cm","lifespan":"多年生","color":["红"],"bloom":"5-8","crown":"30-40cm","thumb":"images/花境设计/f110 皱叶剪秋萝.jpg"},
+{"id":"f111","name":"星云八宝景天","habitat":"开阔绿地","role":"主题锚点-主角特色植物","height":"40-60cm","lifespan":"多年生","color":["粉","白"],"bloom":"8-9","crown":"40-50cm","thumb":"images/花境设计/f111 星云八宝景天.jpg"},
+{"id":"f112","name":"秋之喜悦八宝景天","habitat":"开阔绿地","role":"主题锚点-主角特色植物","height":"40-60cm","lifespan":"多年生","color":["粉"],"bloom":"8-9","crown":"40-50cm","thumb":"images/花境设计/f112 秋之喜悦八宝景天.jpg"},
+{"id":"f113","name":"金叶莸","habitat":"开阔绿地","role":"主题锚点-主角特色植物","height":"50-60cm","lifespan":"多年生","color":["蓝紫"],"bloom":"7-9","crown":"40-60cm","thumb":"images/花境设计/f113 金叶莸.jpg"},
+{"id":"f114","name":"千禧葱","habitat":"开阔绿地","role":"主题锚点-主角特色植物","height":"20-25cm","lifespan":"多年生","color":["粉","紫"],"bloom":"6-7","crown":"20-30cm","thumb":"images/花境设计/f114 千禧葱.jpg"},
+{"id":"f115","name":"瞿麦","habitat":"开阔绿地","role":"自由浮动-特约散点植物","height":"50-60cm","lifespan":"多年生","color":["粉"],"bloom":"6-9","crown":"20-25cm","thumb":"images/花境设计/f115 瞿麦.jpg"},
+{"id":"f116","name":"早开堇菜","habitat":["开阔绿地","林缘","林地"],"role":"自由浮动-特约散点植物","height":"10-20cm","lifespan":"多年生","color":["紫"],"bloom":"4-5","crown":"10-20cm","thumb":"images/花境设计/f116 早开堇菜.jpg"},
+{"id":"f117","name":"旋覆花","habitat":["开阔绿地","林缘"],"role":"自由浮动-特约散点植物","height":"30-70cm","lifespan":"多年生","color":["黄"],"bloom":"6-10","crown":"30-40cm","thumb":"images/花境设计/f117 旋覆花.jpg"},
+{"id":"f118","name":"*地黄","habitat":"开阔绿地","role":"自由浮动-特约散点植物","height":"15-30cm","lifespan":"多年生","color":["紫红"],"bloom":"4-7","crown":"10-20cm","thumb":"images/花境设计/f118 地黄.jpg"},
+{"id":"f119","name":"*蛇莓","habitat":["开阔绿地","林缘","林地"],"role":"自由浮动-特约散点植物","height":"10-20cm","lifespan":"多年生","color":["黄"],"bloom":"6-8","crown":"10-20cm","thumb":"images/花境设计/f119 蛇莓.jpg"},
+{"id":"f120","name":"抱茎苦麦菜","habitat":["开阔绿地","林缘","林地"],"role":"自由浮动-特约散点植物","height":"30-40cm","lifespan":"多年生","color":["黄"],"bloom":"3-5","crown":"20-30cm","thumb":"images/花境设计/f120 抱茎苦麦菜.jpg"},
+{"id":"f121","name":"*金莲花","habitat":["开阔绿地","林缘"],"role":"自由浮动-特约散点植物","height":"30-80cm","lifespan":"多年生","color":["黄"],"bloom":"4-5","crown":"30-40cm","thumb":"images/花境设计/f121 金莲花.jpg"},
+{"id":"f122","name":"白晶菊","habitat":"开阔绿地","role":"自由浮动-特约散点植物","height":"15-30cm","lifespan":"一年生","color":["白"],"bloom":"4-6","crown":"20-30cm","thumb":"images/花境设计/f122 白晶菊.jpg"},
+{"id":"f123","name":"大花马齿苋","habitat":"开阔绿地","role":"自由浮动-特约散点植物","height":"10-20cm","lifespan":"一年生","color":["粉","白","红","紫","黄"],"bloom":"6-9","crown":"20-30cm","thumb":"images/花境设计/f123 大花马齿苋.jpg"},
+{"id":"f124","name":"*藿香蓟","habitat":"开阔绿地","role":"自由浮动-特约散点植物","height":"20-30cm","lifespan":"一年生","color":["蓝","蓝紫"],"bloom":"6-10","crown":"20-30cm","thumb":"images/花境设计/f124 藿香蓟.jpg"},
+{"id":"f125","name":"石竹","habitat":["开阔绿地","林缘"],"role":"自由浮动-特约散点植物","height":"20-30cm","lifespan":"多年生","color":["粉","白","红","紫"],"bloom":"5-6","crown":"20-35cm","thumb":"images/花境设计/f125 石竹.jpg"},
+{"id":"f126","name":"香雪球","habitat":"开阔绿地","role":"自由浮动-特约散点植物","height":"20-30cm","lifespan":"一年生","color":["白"],"bloom":"5-8","crown":"20-35cm","thumb":"images/花境设计/f126 香雪球.jpg"},
+{"id":"f127","name":"*黄花鸢尾（黄菖蒲）","habitat":["开阔绿地","林缘"],"role":"卫星锚点-配角伴生植物","height":"40-70cm","lifespan":"多年生","color":["黄"],"bloom":"5","crown":"30-40cm","thumb":"images/花境设计/f127 黄花鸢尾（黄菖蒲）.jpg"},
+{"id":"f128","name":"黄芩","habitat":"开阔绿地","role":"卫星锚点-配角伴生植物","height":"30-50cm","lifespan":"多年生","color":["蓝紫"],"bloom":"7-8","crown":"30-50cm","thumb":"images/花境设计/f128 黄芩.jpg"},
+{"id":"f129","name":"丹参","habitat":["开阔绿地","林缘"],"role":"卫星锚点-配角伴生植物","height":"40-80cm","lifespan":"多年生","color":["蓝紫"],"bloom":"4-8","crown":"30-50cm","thumb":"images/花境设计/f129 丹参.jpg"},
+{"id":"f130","name":"‘夏日浆果’千叶蓍","habitat":"开阔绿地","role":"卫星锚点-配角伴生植物","height":"30-40cm","lifespan":"多年生","color":["粉","紫","紫红"],"bloom":"5-7","crown":"30-40cm","thumb":"images/花境设计/f130 夏日浆果千叶蓍.jpg"},
+{"id":"f131","name":"美丽飞蓬","habitat":"开阔绿地","role":"卫星锚点-配角伴生植物","height":"40-60cm","lifespan":"多年生","color":["蓝紫"],"bloom":"6-8","crown":"30-45cm","thumb":"images/花境设计/f131 美丽飞蓬.jpg"},
+{"id":"f132","name":"黄花菜","habitat":["开阔绿地","林缘"],"role":"卫星锚点-配角伴生植物","height":"80-150cm","lifespan":"多年生","color":["黄"],"bloom":"5-9","crown":"60-80cm","thumb":"images/花境设计/f132 黄花菜.jpg"},
+{"id":"f133","name":"*小花飞燕草","habitat":"开阔绿地","role":"卫星锚点-配角伴生植物","height":"35-65cm","lifespan":"一年生","color":["蓝"],"bloom":"5-7","crown":"30-40cm","thumb":"images/花境设计/f133 小花飞燕草.jpg"},
+{"id":"f134","name":"*羽扇豆","habitat":["开阔绿地","林缘"],"role":"卫星锚点-配角伴生植物","height":"40-80cm","lifespan":"一年生","color":["红","粉","紫","蓝","白"],"bloom":"5-6","crown":"30-50cm","thumb":"images/花境设计/f134 羽扇豆.jpg"},
+{"id":"f135","name":"山丹百合","habitat":["开阔绿地","林缘"],"role":"卫星锚点-配角伴生植物","height":"30-50cm","lifespan":"多年生","color":["红"],"bloom":"6-8","crown":"20-30cm","thumb":"images/花境设计/f135 山丹百合.jpg"},
+{"id":"f136","name":"黄金喷泉绣线菊","habitat":"开阔绿地","role":"卫星锚点-配角伴生植物","height":"80-150cm","lifespan":"多年生","color":["白"],"bloom":"5-6","crown":"60-120cm","thumb":"images/花境设计/f136 黄金喷泉绣线菊.jpg"},
+{"id":"f137","name":"银灰鼠尾草","habitat":"开阔绿地","role":"卫星锚点-配角伴生植物","height":"25-35cm","lifespan":"一年生","color":["灰白"],"bloom":"7-8","crown":"30-40cm","thumb":"images/花境设计/f137 银灰鼠尾草.jpg"},
+{"id":"f138","name":"知母","habitat":["开阔绿地","林缘"],"role":"卫星锚点-配角伴生植物","height":"30-50cm","lifespan":"多年生","color":["粉白"],"bloom":"6-7","crown":"25-30cm","thumb":"images/花境设计/f138 知母.jpg"},
+{"id":"f139","name":"红脉酸模","habitat":["开阔绿地","林缘"],"role":"卫星锚点-配角伴生植物","height":"30-45cm","lifespan":"多年生","color":["绿"],"bloom":"4-9","crown":"30-45cm","thumb":"images/花境设计/f139 红脉酸模.jpg"},
+{"id":"f140","name":"‘京西’野古草","habitat":["开阔绿地","林缘"],"role":"基质锚点-群演填充植物","height":"80-130cm","lifespan":"多年生","color":["绿"],"bloom":"8-10","crown":"40-60cm","thumb":"images/花境设计/f140 京西野古草.jpg"},
+{"id":"f141","name":"细茎针茅","habitat":["开阔绿地","林缘"],"role":"基质锚点-群演填充植物","height":"30-50cm","lifespan":"多年生","color":["绿"],"bloom":"6-8","crown":"20-35cm","thumb":"images/花境设计/f141 细茎针茅.jpg"},
+{"id":"f142","name":"沙画眉草","habitat":["开阔绿地","林缘"],"role":"基质锚点-群演填充植物","height":"80-120cm","lifespan":"多年生","color":["绿"],"bloom":"7-10","crown":"50-80cm","thumb":"images/花境设计/f142 沙画眉草.jpg"},
+{"id":"f143","name":"蓝画眉","habitat":["开阔绿地","林缘"],"role":"基质锚点-群演填充植物","height":"80-120cm","lifespan":"多年生","color":["绿"],"bloom":"7-10","crown":"50-80cm","thumb":"images/花境设计/f143 蓝画眉.jpg"},
+{"id":"f144","name":"*铃兰","habitat":["林缘","林地"],"role":"基质锚点-群演填充植物","height":"15-30cm","lifespan":"多年生","color":["白"],"bloom":"5-6","crown":"20-30cm","thumb":"images/花境设计/f144 铃兰.jpg"},
+{"id":"f145","name":"木茼蒿","habitat":"开阔绿地","role":"基质锚点-群演填充植物","height":"30-50cm","lifespan":"一年生","color":["橙","黄","紫","白","红"],"bloom":"5-10","crown":"30-40cm","thumb":"images/花境设计/f145 木茼蒿.jpg"},
+{"id":"f146","name":"钓钟柳","habitat":"开阔绿地","role":"基质锚点-群演填充植物","height":"30-40cm","lifespan":"多年生","color":["紫","白","粉","黄"],"bloom":"4-5","crown":"25-35cm","thumb":"images/花境设计/f146 钓钟柳.jpg"},
+{"id":"f147","name":"三七景天","habitat":"开阔绿地","role":"基质锚点-群演填充植物","height":"10-15cm","lifespan":"多年生","color":["黄"],"bloom":"5-6","crown":"20-25cm","thumb":"images/花境设计/f147 三七景天.jpg"},
+{"id":"f148","name":"迷迭香","habitat":"开阔绿地","role":"基质锚点-群演填充植物","height":"40-80cm","lifespan":"多年生","color":["淡紫"],"bloom":"4-6","crown":"30-50cm","thumb":"images/花境设计/f148 迷迭香.jpg"},
+{"id":"f149","name":"白毛马鞭草","habitat":["开阔绿地","林缘"],"role":"结构锚点-空间定位植物","height":"80-120cm","lifespan":"多年生","color":["蓝紫"],"bloom":"6-8","crown":"50-80cm","thumb":"images/花境设计/f149 白毛马鞭草.jpg"},
+{"id":"f150","name":"芦竹","habitat":["开阔绿地","林缘"],"role":"结构锚点-空间定位植物","height":"300-600cm","lifespan":"多年生","color":["绿"],"bloom":"9-12","crown":"100-200cm","thumb":"images/花境设计/f150 芦竹.jpg"},
+{"id":"f151","name":"大油芒","habitat":["开阔绿地","林缘"],"role":"结构锚点-空间定位植物","height":"60-150cm","lifespan":"多年生","color":["绿"],"bloom":"7-10","crown":"60-120cm","thumb":"images/花境设计/f151 大油芒.jpg"},
+{"id":"f152","name":"长序芒","habitat":"开阔绿地","role":"结构锚点-空间定位植物","height":"150-180cm","lifespan":"多年生","color":["白"],"bloom":"8-10","crown":"60-120cm","thumb":"images/花境设计/f152 长序芒.jpg"},
+{"id":"f153","name":"荻","habitat":"开阔绿地","role":"结构锚点-空间定位植物","height":"200-270cm","lifespan":"多年生","color":["绿"],"bloom":"9-10","crown":"60-120cm","thumb":"images/花境设计/f153 荻.jpg"},
+{"id":"f154","name":"花椒","habitat":"开阔绿地","role":"结构锚点-空间定位植物","height":"300-500cm","lifespan":"小乔木","color":["绿"],"bloom":"4-5，8-9","crown":"200-250cm","thumb":"images/花境设计/f154 花椒.jpg"},
+{"id":"f155","name":"*土木香","habitat":"开阔绿地","role":"结构锚点-空间定位植物","height":"60-150cm","lifespan":"多年生","color":["黄"],"bloom":"6-9","crown":"50-80cm","thumb":"images/花境设计/f155 土木香.jpg"},
+{"id":"f156","name":"*大花飞燕草","habitat":"开阔绿地","role":"结构锚点-空间定位植物","height":"70-180cm","lifespan":"一年生","color":["粉","白","蓝紫"],"bloom":"5-7","crown":"30-50cm","thumb":"images/花境设计/f156 大花飞燕草.jpg"},
+{"id":"f157","name":"*龙舌兰","habitat":"开阔绿地","role":"结构锚点-空间定位植物","height":"60-120cm","lifespan":"多年生","color":["绿"],"bloom":"5-6","crown":"80-150cm","thumb":"images/花境设计/f157 龙舌兰.jpg"},
+{"id":"f158","name":"*美洲龙舌兰","habitat":"开阔绿地","role":"结构锚点-空间定位植物","height":"60-120cm","lifespan":"多年生","color":["绿"],"bloom":"5-6","crown":"80-150cm","thumb":"images/花境设计/f158 美洲龙舌兰.jpg"}
+];
+
+// ===== 为每个植物添加意向照片路径 =====
+FLOWER_DB.forEach(f => {
+  f.intentImage = f.thumb.replace('images/花境设计/', 'images/意向照片/');
+});
+
+// ======================= 预设方案数据 =======================
+const PRESET_SCHEMES = {
+  scheme1: {
+    name: "01 全部品种展示",
+    selectedFlowerIds: ["f1","f2","f3","f4","f5","f6","f7","f8","f9","f10","f11","f12","f13","f14","f15","f16","f17","f18","f19","f20","f21","f22","f23","f24","f25","f26","f27","f28","f29","f30","f31","f32","f33","f34","f35","f36","f37","f38","f39","f40","f41","f42","f43","f44","f45","f46","f47","f48","f49","f50","f51","f52","f53","f54","f55","f56","f57","f58","f59","f60","f61","f62","f63","f64","f65","f66","f67","f68","f69","f70","f71","f72","f73","f74","f75","f76","f77","f78","f79","f80","f81","f82","f83","f84","f85","f86","f87","f88","f89","f90","f91","f92","f93","f94","f95","f96","f97","f98","f99","f100","f101","f102","f103","f104","f105","f106","f107","f108","f109","f110","f111","f112","f113","f114","f115","f116","f117","f118","f119","f120","f121","f122","f123","f124","f125","f126","f127","f128","f129","f130","f131","f132","f133","f134","f135","f136","f137","f138","f139","f140","f141","f142","f143","f144","f145","f146","f147","f148","f149","f150","f151","f152","f153","f154","f155","f156","f157","f158"],
+    plantCustomData: [
+      ["f1",{"density":25,"percentage":0,"crownSpec":"35-50"}],
+      ["f2",{"density":25,"percentage":0,"crownSpec":"35-50"}],
+      ["f3",{"density":25,"percentage":0,"crownSpec":"35-50"}],
+      ["f4",{"density":25,"percentage":0,"crownSpec":"35-50"}],
+      ["f5",{"density":25,"percentage":0,"crownSpec":"35-50"}],
+      ["f6",{"density":25,"percentage":0,"crownSpec":"35-50"}],
+      ["f7",{"density":25,"percentage":0,"crownSpec":"35-50"}],
+      ["f8",{"density":25,"percentage":0,"crownSpec":"35-50"}],
+      ["f9",{"density":25,"percentage":0,"crownSpec":"35-50"}],
+      ["f10",{"density":25,"percentage":0,"crownSpec":"35-50"}],
+      ["f11",{"density":25,"percentage":0,"crownSpec":"35-50"}],
+      ["f12",{"density":25,"percentage":0,"crownSpec":"35-50"}],
+      ["f13",{"density":25,"percentage":0,"crownSpec":"35-50"}],
+      ["f14",{"density":25,"percentage":0,"crownSpec":"35-50"}],
+      ["f15",{"density":25,"percentage":0,"crownSpec":"35-50"}],
+      ["f16",{"density":25,"percentage":0,"crownSpec":"35-50"}],
+      ["f17",{"density":25,"percentage":0,"crownSpec":"35-50"}],
+      ["f18",{"density":25,"percentage":0,"crownSpec":"35-50"}],
+      ["f19",{"density":25,"percentage":0,"crownSpec":"35-50"}],
+      ["f20",{"density":25,"percentage":0,"crownSpec":"35-50"}],
+      ["f21",{"density":25,"percentage":0,"crownSpec":"35-50"}],
+      ["f22",{"density":25,"percentage":0,"crownSpec":"35-50"}],
+      ["f23",{"density":25,"percentage":0,"crownSpec":"35-50"}],
+      ["f24",{"density":25,"percentage":0,"crownSpec":"35-50"}],
+      ["f25",{"density":25,"percentage":0,"crownSpec":"35-50"}],
+      ["f26",{"density":25,"percentage":0,"crownSpec":"35-50"}],
+      ["f27",{"density":25,"percentage":0,"crownSpec":"35-50"}],
+      ["f28",{"density":25,"percentage":0,"crownSpec":"35-50"}],
+      ["f29",{"density":25,"percentage":0,"crownSpec":"35-50"}],
+      ["f30",{"density":25,"percentage":0,"crownSpec":"35-50"}],
+      ["f31",{"density":25,"percentage":0,"crownSpec":"35-50"}],
+      ["f32",{"density":25,"percentage":0,"crownSpec":"35-50"}],
+      ["f33",{"density":25,"percentage":0,"crownSpec":"35-50"}],
+      ["f34",{"density":25,"percentage":0,"crownSpec":"35-50"}],
+      ["f35",{"density":25,"percentage":0,"crownSpec":"35-50"}],
+      ["f36",{"density":25,"percentage":0,"crownSpec":"35-50"}],
+      ["f37",{"density":25,"percentage":0,"crownSpec":"35-50"}],
+      ["f38",{"density":25,"percentage":0,"crownSpec":"35-50"}],
+      ["f39",{"density":25,"percentage":0,"crownSpec":"35-50"}],
+      ["f40",{"density":25,"percentage":0,"crownSpec":"35-50"}],
+      ["f41",{"density":25,"percentage":0,"crownSpec":"35-50"}],
+      ["f42",{"density":25,"percentage":0,"crownSpec":"35-50"}],
+      ["f43",{"density":25,"percentage":0,"crownSpec":"35-50"}],
+      ["f44",{"density":25,"percentage":0,"crownSpec":"35-50"}],
+      ["f45",{"density":25,"percentage":0,"crownSpec":"35-50"}],
+      ["f46",{"density":25,"percentage":0,"crownSpec":"35-50"}],
+      ["f47",{"density":25,"percentage":0,"crownSpec":"35-50"}],
+      ["f48",{"density":25,"percentage":0,"crownSpec":"35-50"}],
+      ["f49",{"density":25,"percentage":0,"crownSpec":"35-50"}],
+      ["f50",{"density":25,"percentage":0,"crownSpec":"35-50"}],
+      ["f51",{"density":25,"percentage":0,"crownSpec":"35-50"}],
+      ["f52",{"density":25,"percentage":0,"crownSpec":"35-50"}],
+      ["f53",{"density":25,"percentage":0,"crownSpec":"35-50"}],
+      ["f54",{"density":25,"percentage":0,"crownSpec":"35-50"}],
+      ["f55",{"density":25,"percentage":0,"crownSpec":"35-50"}],
+      ["f56",{"density":25,"percentage":0,"crownSpec":"35-50"}],
+      ["f57",{"density":25,"percentage":0,"crownSpec":"35-50"}],
+      ["f58",{"density":25,"percentage":0,"crownSpec":"35-50"}],
+      ["f59",{"density":25,"percentage":0,"crownSpec":"35-50"}],
+      ["f60",{"density":25,"percentage":0,"crownSpec":"35-50"}],
+      ["f61",{"density":25,"percentage":0,"crownSpec":"35-50"}],
+      ["f62",{"density":25,"percentage":0,"crownSpec":"35-50"}],
+      ["f63",{"density":25,"percentage":0,"crownSpec":"35-50"}],
+      ["f64",{"density":25,"percentage":0,"crownSpec":"35-50"}],
+      ["f65",{"density":25,"percentage":0,"crownSpec":"35-50"}],
+      ["f66",{"density":25,"percentage":0,"crownSpec":"35-50"}],
+      ["f67",{"density":25,"percentage":0,"crownSpec":"35-50"}],
+      ["f68",{"density":25,"percentage":0,"crownSpec":"35-50"}],
+      ["f69",{"density":25,"percentage":0,"crownSpec":"35-50"}],
+      ["f70",{"density":25,"percentage":0,"crownSpec":"35-50"}],
+      ["f71",{"density":25,"percentage":0,"crownSpec":"35-50"}],
+      ["f72",{"density":25,"percentage":0,"crownSpec":"35-50"}],
+      ["f73",{"density":25,"percentage":0,"crownSpec":"35-50"}],
+      ["f74",{"density":25,"percentage":0,"crownSpec":"35-50"}],
+      ["f75",{"density":25,"percentage":0,"crownSpec":"35-50"}],
+      ["f76",{"density":25,"percentage":0,"crownSpec":"35-50"}],
+      ["f77",{"density":25,"percentage":0,"crownSpec":"35-50"}],
+      ["f78",{"density":25,"percentage":0,"crownSpec":"35-50"}],
+      ["f79",{"density":25,"percentage":0,"crownSpec":"35-50"}],
+      ["f80",{"density":25,"percentage":0,"crownSpec":"35-50"}],
+      ["f81",{"density":25,"percentage":0,"crownSpec":"35-50"}],
+      ["f82",{"density":25,"percentage":0,"crownSpec":"35-50"}],
+      ["f83",{"density":25,"percentage":0,"crownSpec":"35-50"}],
+      ["f84",{"density":25,"percentage":0,"crownSpec":"35-50"}],
+      ["f85",{"density":25,"percentage":0,"crownSpec":"35-50"}],
+      ["f86",{"density":25,"percentage":0,"crownSpec":"35-50"}],
+      ["f87",{"density":25,"percentage":0,"crownSpec":"35-50"}],
+      ["f88",{"density":25,"percentage":0,"crownSpec":"35-50"}],
+      ["f89",{"density":25,"percentage":0,"crownSpec":"35-50"}],
+      ["f90",{"density":25,"percentage":0,"crownSpec":"35-50"}],
+      ["f91",{"density":25,"percentage":0,"crownSpec":"35-50"}],
+      ["f92",{"density":25,"percentage":0,"crownSpec":"35-50"}],
+      ["f93",{"density":25,"percentage":0,"crownSpec":"35-50"}],
+      ["f94",{"density":25,"percentage":0,"crownSpec":"35-50"}],
+      ["f95",{"density":25,"percentage":0,"crownSpec":"35-50"}],
+      ["f96",{"density":25,"percentage":0,"crownSpec":"35-50"}],
+      ["f97",{"density":25,"percentage":0,"crownSpec":"35-50"}],
+      ["f98",{"density":25,"percentage":0,"crownSpec":"35-50"}],
+      ["f99",{"density":25,"percentage":0,"crownSpec":"35-50"}],
+      ["f100",{"density":25,"percentage":0,"crownSpec":"35-50"}],
+      ["f101",{"density":25,"percentage":0,"crownSpec":"35-50"}],
+      ["f102",{"density":25,"percentage":0,"crownSpec":"35-50"}],
+      ["f103",{"density":25,"percentage":0,"crownSpec":"35-50"}],
+      ["f104",{"density":25,"percentage":0,"crownSpec":"35-50"}],
+      ["f105",{"density":25,"percentage":0,"crownSpec":"35-50"}],
+      ["f106",{"density":25,"percentage":0,"crownSpec":"35-50"}],
+      ["f107",{"density":25,"percentage":0,"crownSpec":"35-50"}],
+      ["f108",{"density":25,"percentage":0,"crownSpec":"35-50"}],
+      ["f109",{"density":25,"percentage":0,"crownSpec":"35-50"}],
+      ["f110",{"density":25,"percentage":0,"crownSpec":"35-50"}],
+      ["f111",{"density":25,"percentage":0,"crownSpec":"35-50"}],
+      ["f112",{"density":25,"percentage":0,"crownSpec":"35-50"}],
+      ["f113",{"density":25,"percentage":0,"crownSpec":"35-50"}],
+      ["f114",{"density":25,"percentage":0,"crownSpec":"35-50"}],
+      ["f115",{"density":25,"percentage":0,"crownSpec":"35-50"}],
+      ["f116",{"density":25,"percentage":0,"crownSpec":"35-50"}],
+      ["f117",{"density":25,"percentage":0,"crownSpec":"35-50"}],
+      ["f118",{"density":25,"percentage":0,"crownSpec":"35-50"}],
+      ["f119",{"density":25,"percentage":0,"crownSpec":"35-50"}],
+      ["f120",{"density":25,"percentage":0,"crownSpec":"35-50"}],
+      ["f121",{"density":25,"percentage":0,"crownSpec":"35-50"}],
+      ["f122",{"density":25,"percentage":0,"crownSpec":"35-50"}],
+      ["f123",{"density":25,"percentage":0,"crownSpec":"35-50"}],
+      ["f124",{"density":25,"percentage":0,"crownSpec":"35-50"}],
+      ["f125",{"density":25,"percentage":0,"crownSpec":"35-50"}],
+      ["f126",{"density":25,"percentage":0,"crownSpec":"35-50"}],
+      ["f127",{"density":25,"percentage":0,"crownSpec":"35-50"}],
+      ["f128",{"density":25,"percentage":0,"crownSpec":"35-50"}],
+      ["f129",{"density":25,"percentage":0,"crownSpec":"35-50"}],
+      ["f130",{"density":25,"percentage":0,"crownSpec":"35-50"}],
+      ["f131",{"density":25,"percentage":0,"crownSpec":"35-50"}],
+      ["f132",{"density":25,"percentage":0,"crownSpec":"35-50"}],
+      ["f133",{"density":25,"percentage":0,"crownSpec":"35-50"}],
+      ["f134",{"density":25,"percentage":0,"crownSpec":"35-50"}],
+      ["f135",{"density":25,"percentage":0,"crownSpec":"35-50"}],
+      ["f136",{"density":25,"percentage":0,"crownSpec":"35-50"}],
+      ["f137",{"density":25,"percentage":0,"crownSpec":"35-50"}],
+      ["f138",{"density":25,"percentage":0,"crownSpec":"35-50"}],
+      ["f139",{"density":25,"percentage":0,"crownSpec":"35-50"}],
+      ["f140",{"density":25,"percentage":0,"crownSpec":"35-50"}],
+      ["f141",{"density":25,"percentage":0,"crownSpec":"35-50"}],
+      ["f142",{"density":25,"percentage":0,"crownSpec":"35-50"}],
+      ["f143",{"density":25,"percentage":0,"crownSpec":"35-50"}],
+      ["f144",{"density":25,"percentage":0,"crownSpec":"35-50"}],
+      ["f145",{"density":25,"percentage":0,"crownSpec":"35-50"}],
+      ["f146",{"density":25,"percentage":0,"crownSpec":"35-50"}],
+      ["f147",{"density":25,"percentage":0,"crownSpec":"35-50"}],
+      ["f148",{"density":25,"percentage":0,"crownSpec":"35-50"}],
+      ["f149",{"density":25,"percentage":0,"crownSpec":"35-50"}],
+      ["f150",{"density":25,"percentage":0,"crownSpec":"35-50"}],
+      ["f151",{"density":25,"percentage":0,"crownSpec":"35-50"}],
+      ["f152",{"density":25,"percentage":0,"crownSpec":"35-50"}],
+      ["f153",{"density":25,"percentage":0,"crownSpec":"35-50"}],
+      ["f154",{"density":25,"percentage":0,"crownSpec":"35-50"}],
+      ["f155",{"density":25,"percentage":0,"crownSpec":"35-50"}],
+      ["f156",{"density":25,"percentage":0,"crownSpec":"35-50"}],
+      ["f157",{"density":25,"percentage":0,"crownSpec":"35-50"}],
+      ["f158",{"density":25,"percentage":0,"crownSpec":"35-50"}]
+    ]
+  },
+  scheme2: {
+    name: "02 昆玉河紫菀主题花境",
+    selectedFlowerIds: ["f2","f4","f5","f7","f8","f13","f14","f22","f54","f57","f59","f95","f96"],
+    plantCustomData: [
+      ["f2",{"customRole":"结构锚点-空间定位植物","density":25,"percentage":17,"crownSpec":"35-50"}],
+      ["f4",{"customRole":"主题锚点-主角特色植物","density":25,"percentage":7,"crownSpec":"35-50"}],
+      ["f5",{"customRole":"卫星锚点-配角伴生植物","density":25,"percentage":7,"crownSpec":"35-50"}],
+      ["f7",{"customRole":"主题锚点-主角特色植物","density":25,"percentage":7,"crownSpec":"35-50"}],
+      ["f8",{"customRole":"卫星锚点-配角伴生植物","density":25,"percentage":7,"crownSpec":"35-50"}],
+      ["f13",{"customRole":"卫星锚点-配角伴生植物","density":25,"percentage":3.5,"crownSpec":"35-50"}],
+      ["f14",{"customRole":"基质锚点-群演填充植物","density":25,"percentage":3.5,"crownSpec":"10-35"}],
+      ["f22",{"customRole":"卫星锚点-配角伴生植物","density":25,"percentage":7,"crownSpec":"35-50"}],
+      ["f54",{"customRole":"基质锚点-群演填充植物","density":25,"percentage":7,"crownSpec":"10-35"}],
+      ["f57",{"customRole":"基质锚点-群演填充植物","density":25,"percentage":7,"crownSpec":"10-35"}],
+      ["f59",{"customRole":"基质锚点-群演填充植物","density":25,"percentage":7,"crownSpec":"10-35"}],
+      ["f95",{"customRole":"主题锚点-主角特色植物","density":25,"percentage":10,"crownSpec":"35-50"}],
+      ["f96",{"customRole":"主题锚点-主角特色植物","density":25,"percentage":10,"crownSpec":"35-50"}]
+    ]
+  },
+  scheme3: {
+    name: "03 蓝紫色系花境一",
+    selectedFlowerIds: ["f26","f6","f9","f13","f43","f24","f23","f152","f151","f27"],
+    plantCustomData: [
+      ["f6",{"density":25,"percentage":0,"crownSpec":"35-50"}],
+      ["f9",{"density":25,"percentage":0,"crownSpec":"35-50"}],
+      ["f13",{"density":25,"percentage":0,"crownSpec":"35-50"}],
+      ["f23",{"density":25,"percentage":0,"crownSpec":"35-50"}],
+      ["f24",{"density":25,"percentage":0,"crownSpec":"35-50"}],
+      ["f26",{"density":25,"percentage":0,"crownSpec":"35-50"}],
+      ["f27",{"density":25,"percentage":0,"crownSpec":"35-50"}],
+      ["f43",{"density":25,"percentage":0,"crownSpec":"35-50"}],
+      ["f151",{"density":25,"percentage":0,"crownSpec":"35-50"}],
+      ["f152",{"density":25,"percentage":0,"crownSpec":"35-50"}]
+    ]
+  },
+  scheme4: {
+    name: "04 碎石小路花境一",
+    selectedFlowerIds: ["f6","f9","f13","f16","f27","f28","f39","f44","f90","f99","f104","f109","f144"],
+    plantCustomData: [
+      ["f6",{"customRole":"自由浮动-特约散点植物","density":25,"percentage":0,"crownSpec":"35-50"}],
+      ["f9",{"customRole":"主题锚点-主角特色植物","density":25,"percentage":0,"crownSpec":"35-50"}],
+      ["f13",{"customRole":"卫星锚点-配角伴生植物","density":25,"percentage":0,"crownSpec":"35-50"}],
+      ["f16",{"customRole":"卫星锚点-配角伴生植物","density":25,"percentage":0,"crownSpec":"35-50"}],
+      ["f27",{"customRole":"结构锚点-空间定位植物","density":25,"percentage":0,"crownSpec":"35-50"}],
+      ["f28",{"customRole":"卫星锚点-配角伴生植物","density":25,"percentage":0,"crownSpec":"35-50"}],
+      ["f39",{"customRole":"结构锚点-空间定位植物","density":25,"percentage":0,"crownSpec":"35-50"}],
+      ["f44",{"customRole":"基质锚点-群演填充植物","density":25,"percentage":0,"crownSpec":"35-50"}],
+      ["f90",{"customRole":"结构锚点-空间定位植物","density":25,"percentage":0,"crownSpec":"35-50"}],
+      ["f99",{"customRole":"主题锚点-主角特色植物","density":25,"percentage":0,"crownSpec":"35-50"}],
+      ["f104",{"customRole":"主题锚点-主角特色植物","density":25,"percentage":0,"crownSpec":"35-50"}],
+      ["f109",{"customRole":"主题锚点-主角特色植物","density":25,"percentage":0,"crownSpec":"35-50"}],
+      ["f144",{"customRole":"基质锚点-群演填充植物","density":25,"percentage":0,"crownSpec":"35-50"}]
+    ]
+  },
+  scheme5: {
+    name: "05 碎石小路花境二",
+    selectedFlowerIds: ["f3","f6","f9","f12","f13","f14","f15","f17","f18","f19","f25","f26","f27","f55","f68","f90","f122"],
+    plantCustomData: [
+      ["f3",{"customRole":"卫星锚点-配角伴生植物","density":25,"percentage":0,"crownSpec":"35-50"}],
+      ["f6",{"customRole":"自由浮动-特约散点植物","density":25,"percentage":0,"crownSpec":"35-50"}],
+      ["f9",{"customRole":"主题锚点-主角特色植物","density":25,"percentage":0,"crownSpec":"35-50"}],
+      ["f12",{"customRole":"卫星锚点-配角伴生植物","density":25,"percentage":0,"crownSpec":"35-50"}],
+      ["f13",{"customRole":"卫星锚点-配角伴生植物","density":25,"percentage":0,"crownSpec":"35-50"}],
+      ["f14",{"customRole":"基质锚点-群演填充植物","density":25,"percentage":0,"crownSpec":"35-50"}],
+      ["f15",{"customRole":"主题锚点-主角特色植物","density":25,"percentage":0,"crownSpec":"35-50"}],
+      ["f17",{"customRole":"基质锚点-群演填充植物","density":25,"percentage":0,"crownSpec":"35-50"}],
+      ["f18",{"customRole":"结构锚点-空间定位植物","density":25,"percentage":0,"crownSpec":"35-50"}],
+      ["f19",{"customRole":"卫星锚点-配角伴生植物","density":25,"percentage":0,"crownSpec":"35-50"}],
+      ["f25",{"customRole":"卫星锚点-配角伴生植物","density":25,"percentage":0,"crownSpec":"35-50"}],
+      ["f26",{"customRole":"基质锚点-群演填充植物","density":25,"percentage":0,"crownSpec":"35-50"}],
+      ["f27",{"customRole":"结构锚点-空间定位植物","density":25,"percentage":0,"crownSpec":"35-50"}],
+      ["f55",{"customRole":"卫星锚点-配角伴生植物","density":25,"percentage":0,"crownSpec":"35-50"}],
+      ["f68",{"customRole":"卫星锚点-配角伴生植物","density":25,"percentage":0,"crownSpec":"35-50"}],
+      ["f90",{"customRole":"结构锚点-空间定位植物","density":25,"percentage":0,"crownSpec":"35-50"}],
+      ["f122",{"customRole":"自由浮动-特约散点植物","density":25,"percentage":0,"crownSpec":"35-50"}]
+    ]
+  },
+  scheme6: {
+    name: "06 可食用花境",
+    selectedFlowerIds: ["f5","f17","f20","f29","f35","f43","f48","f58","f64","f68","f69","f71","f75","f82","f87","f99","f100","f105","f114","f116","f120","f132","f135","f139","f147","f148","f154"],
+    plantCustomData: [
+      ["f5",{"customRole":"卫星锚点-配角伴生植物","density":25,"percentage":0,"crownSpec":"35-50"}],
+      ["f17",{"customRole":"基质锚点-群演填充植物","density":25,"percentage":0,"crownSpec":"35-50"}],
+      ["f20",{"customRole":"卫星锚点-配角伴生植物","density":25,"percentage":0,"crownSpec":"35-50"}],
+      ["f29",{"customRole":"基质锚点-群演填充植物","density":25,"percentage":0,"crownSpec":"35-50"}],
+      ["f35",{"customRole":"结构锚点-空间定位植物","density":25,"percentage":0,"crownSpec":"35-50"}],
+      ["f43",{"customRole":"基质锚点-群演填充植物","density":25,"percentage":0,"crownSpec":"35-50"}],
+      ["f48",{"customRole":"自由浮动-特约散点植物","density":25,"percentage":0,"crownSpec":"35-50"}],
+      ["f58",{"customRole":"基质锚点-群演填充植物","density":25,"percentage":0,"crownSpec":"35-50"}],
+      ["f64",{"customRole":"基质锚点-群演填充植物","density":25,"percentage":0,"crownSpec":"35-50"}],
+      ["f68",{"customRole":"卫星锚点-配角伴生植物","density":25,"percentage":0,"crownSpec":"35-50"}],
+      ["f69",{"customRole":"卫星锚点-配角伴生植物","density":25,"percentage":0,"crownSpec":"35-50"}],
+      ["f71",{"customRole":"自由浮动-特约散点植物","density":25,"percentage":0,"crownSpec":"35-50"}],
+      ["f75",{"customRole":"基质锚点-群演填充植物","density":25,"percentage":0,"crownSpec":"35-50"}],
+      ["f82",{"customRole":"卫星锚点-配角伴生植物","density":25,"percentage":0,"crownSpec":"35-50"}],
+      ["f87",{"customRole":"结构锚点-空间定位植物","density":25,"percentage":0,"crownSpec":"35-50"}],
+      ["f99",{"customRole":"主题锚点-主角特色植物","density":25,"percentage":0,"crownSpec":"35-50"}],
+      ["f100",{"customRole":"自由浮动-特约散点植物","density":25,"percentage":0,"crownSpec":"35-50"}],
+      ["f105",{"customRole":"主题锚点-主角特色植物","density":25,"percentage":0,"crownSpec":"35-50"}],
+      ["f114",{"customRole":"主题锚点-主角特色植物","density":25,"percentage":0,"crownSpec":"35-50"}],
+      ["f116",{"customRole":"自由浮动-特约散点植物","density":25,"percentage":0,"crownSpec":"35-50"}],
+      ["f120",{"customRole":"自由浮动-特约散点植物","density":25,"percentage":0,"crownSpec":"35-50"}],
+      ["f132",{"customRole":"卫星锚点-配角伴生植物","density":25,"percentage":0,"crownSpec":"35-50"}],
+      ["f135",{"customRole":"卫星锚点-配角伴生植物","density":25,"percentage":0,"crownSpec":"35-50"}],
+      ["f139",{"customRole":"卫星锚点-配角伴生植物","density":25,"percentage":0,"crownSpec":"35-50"}],
+      ["f147",{"customRole":"基质锚点-群演填充植物","density":25,"percentage":0,"crownSpec":"35-50"}],
+      ["f148",{"customRole":"基质锚点-群演填充植物","density":25,"percentage":0,"crownSpec":"35-50"}],
+      ["f154",{"customRole":"结构锚点-空间定位植物","density":25,"percentage":0,"crownSpec":"35-50"}]
+    ]
+  },
+  scheme7: {
+    name: "07 调味香草花境",
+    selectedFlowerIds: ["f17","f68","f69","f82","f99","f148"],
+    plantCustomData: [
+      ["f17",{"customRole":"基质锚点-群演填充植物","density":25,"percentage":0,"crownSpec":"35-50"}],
+      ["f68",{"customRole":"卫星锚点-配角伴生植物","density":25,"percentage":0,"crownSpec":"35-50"}],
+      ["f69",{"customRole":"卫星锚点-配角伴生植物","density":25,"percentage":0,"crownSpec":"35-50"}],
+      ["f82",{"customRole":"卫星锚点-配角伴生植物","density":25,"percentage":0,"crownSpec":"35-50"}],
+      ["f99",{"customRole":"主题锚点-主角特色植物","density":25,"percentage":0,"crownSpec":"35-50"}],
+      ["f148",{"customRole":"基质锚点-群演填充植物","density":25,"percentage":0,"crownSpec":"35-50"}]
+    ]
+  },
+  scheme8: {
+    name: "08 中草药花境",
+    selectedFlowerIds: ["f5","f7","f8","f11","f13","f14","f17","f19","f20","f21","f22","f23","f24","f25","f29","f32","f33","f35","f36","f37","f39","f42","f43","f44","f49","f50","f55","f57","f58","f60","f62","f63","f64","f66","f69","f71","f73","f75","f78","f82","f84","f87","f99","f100","f101","f102","f106","f108","f111","f112","f115","f116","f117","f118","f119","f120","f121","f125","f128","f129","f130","f132","f135","f138","f139","f147","f148","f154","f155","f157","f158"],
+    plantCustomData: [
+      ["f5",{"customRole":"卫星锚点-配角伴生植物","density":25,"percentage":0,"crownSpec":"35-50"}],
+      ["f7",{"customRole":"主题锚点-主角特色植物","density":25,"percentage":0,"crownSpec":"35-50"}],
+      ["f8",{"customRole":"卫星锚点-配角伴生植物","density":25,"percentage":0,"crownSpec":"35-50"}],
+      ["f11",{"customRole":"主题锚点-主角特色植物","density":25,"percentage":0,"crownSpec":"35-50"}],
+      ["f13",{"customRole":"卫星锚点-配角伴生植物","density":25,"percentage":0,"crownSpec":"35-50"}],
+      ["f14",{"customRole":"基质锚点-群演填充植物","density":25,"percentage":0,"crownSpec":"35-50"}],
+      ["f17",{"customRole":"基质锚点-群演填充植物","density":25,"percentage":0,"crownSpec":"35-50"}],
+      ["f19",{"customRole":"卫星锚点-配角伴生植物","density":25,"percentage":0,"crownSpec":"35-50"}],
+      ["f20",{"customRole":"卫星锚点-配角伴生植物","density":25,"percentage":0,"crownSpec":"35-50"}],
+      ["f21",{"customRole":"卫星锚点-配角伴生植物","density":25,"percentage":0,"crownSpec":"35-50"}],
+      ["f22",{"customRole":"卫星锚点-配角伴生植物","density":25,"percentage":0,"crownSpec":"35-50"}],
+      ["f23",{"customRole":"基质锚点-群演填充植物","density":25,"percentage":0,"crownSpec":"35-50"}],
+      ["f24",{"customRole":"卫星锚点-配角伴生植物","density":25,"percentage":0,"crownSpec":"35-50"}],
+      ["f25",{"customRole":"卫星锚点-配角伴生植物","density":25,"percentage":0,"crownSpec":"35-50"}],
+      ["f29",{"customRole":"基质锚点-群演填充植物","density":25,"percentage":0,"crownSpec":"35-50"}],
+      ["f32",{"customRole":"结构锚点-空间定位植物","density":25,"percentage":0,"crownSpec":"35-50"}],
+      ["f33",{"customRole":"基质锚点-群演填充植物","density":25,"percentage":0,"crownSpec":"35-50"}],
+      ["f35",{"customRole":"结构锚点-空间定位植物","density":25,"percentage":0,"crownSpec":"35-50"}],
+      ["f36",{"customRole":"卫星锚点-配角伴生植物","density":25,"percentage":0,"crownSpec":"35-50"}],
+      ["f37",{"customRole":"卫星锚点-配角伴生植物","density":25,"percentage":0,"crownSpec":"35-50"}],
+      ["f39",{"customRole":"结构锚点-空间定位植物","density":25,"percentage":0,"crownSpec":"35-50"}],
+      ["f42",{"customRole":"卫星锚点-配角伴生植物","density":25,"percentage":0,"crownSpec":"35-50"}],
+      ["f43",{"customRole":"基质锚点-群演填充植物","density":25,"percentage":0,"crownSpec":"35-50"}],
+      ["f44",{"customRole":"基质锚点-群演填充植物","density":25,"percentage":0,"crownSpec":"35-50"}],
+      ["f49",{"customRole":"结构锚点-空间定位植物","density":25,"percentage":0,"crownSpec":"35-50"}],
+      ["f50",{"customRole":"卫星锚点-配角伴生植物","density":25,"percentage":0,"crownSpec":"35-50"}],
+      ["f55",{"customRole":"卫星锚点-配角伴生植物","density":25,"percentage":0,"crownSpec":"35-50"}],
+      ["f57",{"customRole":"基质锚点-群演填充植物","density":25,"percentage":0,"crownSpec":"35-50"}],
+      ["f58",{"customRole":"基质锚点-群演填充植物","density":25,"percentage":0,"crownSpec":"35-50"}],
+      ["f60",{"customRole":"主题锚点-主角特色植物","density":25,"percentage":0,"crownSpec":"35-50"}],
+      ["f62",{"customRole":"卫星锚点-配角伴生植物","density":25,"percentage":0,"crownSpec":"35-50"}],
+      ["f63",{"customRole":"基质锚点-群演填充植物","density":25,"percentage":0,"crownSpec":"35-50"}],
+      ["f64",{"customRole":"基质锚点-群演填充植物","density":25,"percentage":0,"crownSpec":"35-50"}],
+      ["f66",{"customRole":"卫星锚点-配角伴生植物","density":25,"percentage":0,"crownSpec":"35-50"}],
+      ["f69",{"customRole":"卫星锚点-配角伴生植物","density":25,"percentage":0,"crownSpec":"35-50"}],
+      ["f71",{"customRole":"自由浮动-特约散点植物","density":25,"percentage":0,"crownSpec":"35-50"}],
+      ["f73",{"customRole":"主题锚点-主角特色植物","density":25,"percentage":0,"crownSpec":"35-50"}],
+      ["f75",{"customRole":"基质锚点-群演填充植物","density":25,"percentage":0,"crownSpec":"35-50"}],
+      ["f78",{"customRole":"结构锚点-空间定位植物","density":25,"percentage":0,"crownSpec":"35-50"}],
+      ["f82",{"customRole":"卫星锚点-配角伴生植物","density":25,"percentage":0,"crownSpec":"35-50"}],
+      ["f84",{"customRole":"卫星锚点-配角伴生植物","density":25,"percentage":0,"crownSpec":"35-50"}],
+      ["f87",{"customRole":"结构锚点-空间定位植物","density":25,"percentage":0,"crownSpec":"35-50"}],
+      ["f99",{"customRole":"主题锚点-主角特色植物","density":25,"percentage":0,"crownSpec":"35-50"}],
+      ["f100",{"customRole":"自由浮动-特约散点植物","density":25,"percentage":0,"crownSpec":"35-50"}],
+      ["f101",{"customRole":"主题锚点-主角特色植物","density":25,"percentage":0,"crownSpec":"35-50"}],
+      ["f102",{"customRole":"主题锚点-主角特色植物","density":25,"percentage":0,"crownSpec":"35-50"}],
+      ["f106",{"customRole":"主题锚点-主角特色植物","density":25,"percentage":0,"crownSpec":"35-50"}],
+      ["f108",{"customRole":"主题锚点-主角特色植物","density":25,"percentage":0,"crownSpec":"35-50"}],
+      ["f111",{"customRole":"主题锚点-主角特色植物","density":25,"percentage":0,"crownSpec":"35-50"}],
+      ["f112",{"customRole":"主题锚点-主角特色植物","density":25,"percentage":0,"crownSpec":"35-50"}],
+      ["f115",{"customRole":"自由浮动-特约散点植物","density":25,"percentage":0,"crownSpec":"35-50"}],
+      ["f116",{"customRole":"自由浮动-特约散点植物","density":25,"percentage":0,"crownSpec":"35-50"}],
+      ["f117",{"customRole":"自由浮动-特约散点植物","density":25,"percentage":0,"crownSpec":"35-50"}],
+      ["f118",{"customRole":"自由浮动-特约散点植物","density":25,"percentage":0,"crownSpec":"35-50"}],
+      ["f119",{"customRole":"自由浮动-特约散点植物","density":25,"percentage":0,"crownSpec":"35-50"}],
+      ["f120",{"customRole":"自由浮动-特约散点植物","density":25,"percentage":0,"crownSpec":"35-50"}],
+      ["f121",{"customRole":"自由浮动-特约散点植物","density":25,"percentage":0,"crownSpec":"35-50"}],
+      ["f125",{"customRole":"自由浮动-特约散点植物","density":25,"percentage":0,"crownSpec":"35-50"}],
+      ["f128",{"customRole":"卫星锚点-配角伴生植物","density":25,"percentage":0,"crownSpec":"35-50"}],
+      ["f129",{"customRole":"卫星锚点-配角伴生植物","density":25,"percentage":0,"crownSpec":"35-50"}],
+      ["f130",{"customRole":"卫星锚点-配角伴生植物","density":25,"percentage":0,"crownSpec":"35-50"}],
+      ["f132",{"customRole":"卫星锚点-配角伴生植物","density":25,"percentage":0,"crownSpec":"35-50"}],
+      ["f135",{"customRole":"卫星锚点-配角伴生植物","density":25,"percentage":0,"crownSpec":"35-50"}],
+      ["f138",{"customRole":"卫星锚点-配角伴生植物","density":25,"percentage":0,"crownSpec":"35-50"}],
+      ["f139",{"customRole":"卫星锚点-配角伴生植物","density":25,"percentage":0,"crownSpec":"35-50"}],
+      ["f147",{"customRole":"基质锚点-群演填充植物","density":25,"percentage":0,"crownSpec":"35-50"}],
+      ["f148",{"customRole":"基质锚点-群演填充植物","density":25,"percentage":0,"crownSpec":"35-50"}],
+      ["f154",{"customRole":"结构锚点-空间定位植物","density":25,"percentage":0,"crownSpec":"35-50"}],
+      ["f155",{"customRole":"结构锚点-空间定位植物","density":25,"percentage":0,"crownSpec":"35-50"}],
+      ["f157",{"customRole":"结构锚点-空间定位植物","density":25,"percentage":0,"crownSpec":"35-50"}],
+      ["f158",{"customRole":"结构锚点-空间定位植物","density":25,"percentage":0,"crownSpec":"35-50"}]
+    ]
+  }
+};
+
+const ROLE_OPTIONS = ['结构锚点-空间定位植物', '主题锚点-主角特色植物', '卫星锚点-配角伴生植物', '基质锚点-群演填充植物', '自由浮动-特约散点植物'];
+const DENSITY_OPTIONS = [36, 25, 16, 11, 9, 6, 4];
+const CROWN_OPTIONS = ['10-35', '35-50', '＞50'];
+
+let selectedFlowerIds = new Set();
+let plantCustomData = new Map();
+
+function initCustomData() {
+  FLOWER_DB.forEach(f => {
+    if (!plantCustomData.has(f.id)) {
+      plantCustomData.set(f.id, {
+        customRole: f.role,
+        density: 25,
+        percentage: 0,
+        crownSpec: '35-50'
+      });
+    }
+  });
+}
+initCustomData();
+
+function mapColorToCss(c) { const map={紫:"#7a0099",黄:"#ffbb00",白:"#ecf0f1",蓝:"#0066ff",粉:"#ff77ff",橙:"#ff8800",蓝紫:"#5555ff",红:"#ff0000",绿:"#99dd00",紫红:"#880000",淡紫:"#ccbbff",褐:"#886600"}; return map[c]||"#bdc3c7"; }
+function parseMonths(bs) { if(!bs) return []; let m=[]; bs.split(/[,，]/).forEach(s=>{ let p=s.split("-"); if(p.length===1){let v=parseInt(p[0]); if(!isNaN(v)) m.push(v);} else if(p.length===2){let a=parseInt(p[0]),b=parseInt(p[1]); for(let i=a;i<=b;i++) m.push(i);}}); return [...new Set(m)].sort((a,b)=>a-b); }
+
+function syncTotalPercent() {
+  let total = 0;
+  for(let id of selectedFlowerIds) {
+    let d = plantCustomData.get(id);
+    if(d && d.percentage) total += parseFloat(d.percentage) || 0;
+  }
+  total = Math.round(total*10)/10;
+  const el = document.getElementById('totalPercentDisplay');
+  if(el) {
+    el.innerText = total+'%';
+    if(total<100) { el.classList.remove('red'); el.classList.add('green'); }
+    else if(total>100) { el.classList.remove('green'); el.classList.add('red'); }
+    else { el.classList.remove('green','red'); el.style.color='#2563eb'; }
+  }
+  return total;
+}
+
+function renderSelectionTable() {
+  const container = document.getElementById("flowerSelection");
+  let sel=[], unsel=[];
+  FLOWER_DB.forEach(f=>{ if(selectedFlowerIds.has(f.id)) sel.push(f); else unsel.push(f); });
+  const all = [...sel, ...unsel];
+  let html = `<div class="table-container"><table><thead><tr><th>选择</th><th>名称</th><th>生境</th><th>角色</th><th>开花高度</th><th>花色</th><th>花期</th><th>种植密度(株/平米)</th><th>苗木高度</th><th>花境占比 %</th></tr></thead><tbody>`;
+  all.forEach(f=>{
+    const custom = plantCustomData.get(f.id) || { customRole: f.role, density:25, percentage:0, crownSpec:'35-50' };
+    const colorsHtml = Array.isArray(f.color) ? f.color.map(c=>`<span class="color-dot" style="background-color:${mapColorToCss(c)}"></span>${c}`).join(", ") : `<span class="color-dot" style="background-color:${mapColorToCss(f.color)}"></span>${f.color}`;
+    let roleOpts = ROLE_OPTIONS.map(opt=>`<option value="${opt}" ${custom.customRole===opt?'selected':''}>${opt}</option>`).join('');
+    let densityOpts = DENSITY_OPTIONS.map(v=>`<option value="${v}" ${custom.density==v?'selected':''}>${v}</option>`).join('');
+    let crownOpts = CROWN_OPTIONS.map(v=>`<option value="${v}" ${custom.crownSpec===v?'selected':''}>${v}</option>`).join('');
+    html += `<tr data-id="${f.id}">
+      <td><input type="checkbox" class="plant-checkbox" data-id="${f.id}" ${selectedFlowerIds.has(f.id)?'checked':''}></td>
+      <td>${f.name}</td>
+      <td>${Array.isArray(f.habitat)?f.habitat.join(", "):f.habitat}</td>
+      <td><select class="role-select" data-id="${f.id}">${roleOpts}</select></td>
+      <td>${f.height}</td>
+      <td>${colorsHtml}</td>
+      <td>${f.bloom}</td>
+      <td><select class="density-select" data-id="${f.id}">${densityOpts}</select></td>
+      <td><select class="crown-select" data-id="${f.id}">${crownOpts}</select></td>
+      <td><input type="number" class="percent-input" data-id="${f.id}" value="${custom.percentage}" step="0.5" min="0" max="100" style="width:80px;"></td>
+    </tr>`;
+  });
+  html += `</tbody></table></div>`;
+  container.innerHTML = html;
+  document.querySelectorAll('.plant-checkbox').forEach(cb=>cb.addEventListener('change',e=>toggleFlowerSelection(cb)));
+  document.querySelectorAll('.role-select').forEach(sel=>sel.addEventListener('change',e=>{ let d=plantCustomData.get(sel.dataset.id); if(d) d.customRole=sel.value; }));
+  document.querySelectorAll('.density-select').forEach(sel=>sel.addEventListener('change',e=>{ let d=plantCustomData.get(sel.dataset.id); if(d) d.density=parseInt(sel.value); }));
+  document.querySelectorAll('.crown-select').forEach(sel=>sel.addEventListener('change',e=>{ let d=plantCustomData.get(sel.dataset.id); if(d) d.crownSpec=sel.value; }));
+  document.querySelectorAll('.percent-input').forEach(inp=>inp.addEventListener('input',e=>{ let d=plantCustomData.get(inp.dataset.id); if(d) d.percentage=parseFloat(inp.value)||0; syncTotalPercent(); }));
+  syncTotalPercent();
+}
+function toggleFlowerSelection(cb) { let id=cb.dataset.id; if(cb.checked) selectedFlowerIds.add(id); else selectedFlowerIds.delete(id); renderSelectionTable(); syncTotalPercent(); }
+
+function generateMyDesign() {
+  if(selectedFlowerIds.size===0){alert("请至少选择一个植物");return;}
+  const plants=FLOWER_DB.filter(f=>selectedFlowerIds.has(f.id));
+  const out=document.getElementById("designOutput");
+  out.classList.remove("hidden");
+  let html=`<h3 class="section-title">花卉清单</h3><div class="table-container"><table><thead><tr><th>名称</th><th>生境</th><th>角色</th><th>开花高度</th><th>花色</th><th>花期</th></tr></thead><tbody>`;
+  plants.forEach(f=>{
+    const cr=plantCustomData.get(f.id)?.customRole||f.role;
+    const ch=Array.isArray(f.color)?f.color.map(c=>`<span class="color-dot" style="background-color:${mapColorToCss(c)}"></span>${c}`).join(", "):`<span class="color-dot" style="background-color:${mapColorToCss(f.color)}"></span>${f.color}`;
+    html+=`<tr><td>${f.name}</td><td>${Array.isArray(f.habitat)?f.habitat.join(", "):f.habitat}</td><td>${cr}</td><td>${f.height}</td><td>${ch}</td><td>${f.bloom}</td></tr>`;
+  });
+  html+=`</tbody></table></div>`;
+  const roleMap={};
+  ROLE_OPTIONS.forEach(r=>roleMap[r]=[]);
+  plants.forEach(f=>{ let cr=plantCustomData.get(f.id)?.customRole||f.role; if(roleMap[cr]) roleMap[cr].push(f); });
+  let roleHtml='<div class="role-analysis">';
+  ROLE_OPTIONS.forEach(r=>{ let arr=roleMap[r]||[]; roleHtml+=`<div class="analysis-card"><h4>${r.split('-')[1]}<span class="count">${arr.length}</span></h4>${arr.length>0?'<ul class="analysis-list">'+arr.map(it=>`<li>${it.name}</li>`).join('')+'</ul>':'<div class="muted">（无）</div>'}</div>`; });
+  roleHtml+='</div>';
+  const colorMap={};
+  plants.forEach(f=>{ let cols=Array.isArray(f.color)?f.color:[f.color]; cols.forEach(c=>{if(!colorMap[c])colorMap[c]=[]; colorMap[c].push(f.name);});});
+  let colorHtml='<div class="color-analysis">';
+  for(let c in colorMap) colorHtml+=`<div class="analysis-card"><h4><span class="color-dot" style="background-color:${mapColorToCss(c)}"></span> ${c}<span class="count">${colorMap[c].length}</span></h4><ul class="analysis-list">${colorMap[c].map(n=>`<li>${n}</li>`).join('')}</ul></div>`;
+  colorHtml+='</div>';
+  out.innerHTML=html+'<h3 class="section-title">角色分析</h3>'+roleHtml+'<h3 class="section-title">颜色统计</h3>'+colorHtml;
+
+  generateBloomTable(plants,"designBloom");
+  document.getElementById("designBloom").classList.remove("hidden");
+
+  // ===== 苗木意向照片模块 =====
+  renderPhotoGallery(plants,"designPhotos");
+  document.getElementById("designPhotos").classList.remove("hidden");
+
+  alert("✅ 设计清单已生成！");
+  document.getElementById("designOutput").scrollIntoView({behavior:"smooth",block:"start"});
+}
+
+function generateBloomTable(list, cid) { list.sort((a,b)=>parseMonths(a.bloom)[0]-parseMonths(b.bloom)[0]); let html=`<h3 class="section-title">花期花色展示图（1月 - 12月）</h3><div class="table-container"><table class="bloom-table"><thead><tr><th class="bloom-name">植物</th>`; for(let i=1;i<=12;i++) html+=`<th>${i}月</th>`; html+=`</tr></thead><tbody>`; list.forEach(f=>{ let mons=parseMonths(f.bloom); html+=`<tr><td class="bloom-name">${f.name}</td>`; for(let i=1;i<=12;i++){ let ok=mons.includes(i); let bg=ok?mapColorToCss(Array.isArray(f.color)?f.color[0]:f.color):''; html+=`<td style="background-color:${bg}; color:${ok?'white':'inherit'};">${ok?"●":""}</td>`; } html+=`</tr>`; }); html+=`</tbody></table></div>`; document.getElementById(cid).innerHTML=html; }
+
+// ===== 渲染苗木意向照片（每行4个，名称居中，点击放大） =====
+function renderPhotoGallery(list, cid) {
+  const container = document.getElementById(cid);
+  if(!container) return;
+  let html = `<h3 class="section-title">苗木意向照片</h3><div class="photo-grid">`;
+  list.forEach(f => {
+    const src = f.intentImage || '';
+    html += `<div class="photo-item">
+        <img class="photo-thumb" src="${src}" alt="${f.name}" title="点击查看大图"
+             data-name="${f.name}" data-img="${src}"
+             onerror="this.classList.add('img-error');this.title='图片缺失';">
+        <div class="photo-name">${f.name}</div>
+      </div>`;
+  });
+  html += `</div>`;
+  container.innerHTML = html;
+
+  container.querySelectorAll('.photo-thumb').forEach(img => {
+    img.addEventListener('click', function(){
+      if(this.classList.contains('img-error')){
+        alert('暂无图片');
+        return;
+      }
+      const src = this.getAttribute('data-img');
+      const name = this.getAttribute('data-name');
+      if(!src){ alert('暂无图片'); return; }
+      document.getElementById('modalImage').src = src;
+      document.getElementById('modalPlantName').innerText = name;
+      document.getElementById('imageModal').style.display = 'flex';
+    });
+  });
+}
+
+// ----- 重置选择：彻底恢复所有数据至初设状态 -----
+function resetMyDesign() {
+  selectedFlowerIds.clear();
+  // 重新构建 plantCustomData 为全默认值
+  plantCustomData = new Map();
+  FLOWER_DB.forEach(f => {
+    plantCustomData.set(f.id, {
+      customRole: f.role,
+      density: 25,
+      percentage: 0,
+      crownSpec: '35-50'
+    });
+  });
+  renderSelectionTable();
+  document.getElementById("designOutput").innerHTML = "";
+  document.getElementById("designOutput").classList.add("hidden");
+  document.getElementById("designBloom").classList.add("hidden");
+  document.getElementById("designPhotos").innerHTML = "";
+  document.getElementById("designPhotos").classList.add("hidden");
+  document.getElementById("seedlingSection").classList.add("hidden");
+  // 重置预设下拉框到空状态
+  document.getElementById('presetSchemeSelect').value = '';
+  syncTotalPercent();
+}
+
+function saveStateToFile() { const state={version:"4.3",selectedFlowerIds:Array.from(selectedFlowerIds),plantCustomData:Array.from(plantCustomData.entries())}; const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([JSON.stringify(state,null,2)],{type:'application/json'})); a.download=`花境方案_${new Date().toISOString().slice(0,19)}.json`; a.click(); URL.revokeObjectURL(a.href); }
+function triggerLoadFile() { document.getElementById('loadStateFileInput').click(); }
+function loadStateFromFile(file) { const r=new FileReader(); r.onload=e=>{ try{ const s=JSON.parse(e.target.result); if(s.version && s.selectedFlowerIds){ selectedFlowerIds=new Set(s.selectedFlowerIds); if(s.plantCustomData) plantCustomData=new Map(s.plantCustomData); else initCustomData(); // 确保旧数据有crownSpec
+        plantCustomData.forEach((v,k)=>{ if(!v.crownSpec) v.crownSpec='35-50'; });
+        renderSelectionTable();
+        if(selectedFlowerIds.size>0) generateMyDesign(); else resetMyDesign();
+        alert("加载成功");
+      } else alert("格式错误");
+    } catch(err){alert("失败");}
+  };
+  r.readAsText(file);
+}
+function generateSeedlingTable() {
+  if(currentUser?.role==='normal'){ alert("普通用户无权限生成苗木表"); return; }
+  const total= syncTotalPercent();
+  if(Math.abs(total-100)>0.01){ alert(`设计占比总和为${total}%，必须为100%才能生成苗木表！`); return; }
+  const area=parseFloat(document.getElementById('projectArea').value)||0;
+  if(area<=0){ alert("请填写有效的花境面积"); return; }
+  const plants=FLOWER_DB.filter(f=>selectedFlowerIds.has(f.id));
+  let rows=[];
+  plants.forEach(f=>{
+    let c=plantCustomData.get(f.id);
+    if(c && c.percentage>0){
+      let p=c.percentage, a=(p/100)*area, d=c.density, q=Math.round(a*d);
+      // 计算规格
+      let xx = (d===36||d===25)?15 : (d===16?18 : 22);
+      let zz = c.crownSpec || '35-50';
+      let yy = (xx===15)?'15-20' : (xx===18?'20-25':'25-30');
+      let spec = `盆径${xx}cm，冠幅${yy}cm，高度${zz}cm`;
+      rows.push({id:f.id, name:f.name, role:c.customRole, density:d, percent:p, area:a, quantity:q, thumb:f.thumb, spec:spec});
+    }
+  });
+  rows.sort((a,b)=>a.role.localeCompare(b.role));
+  let idx=1, pName=document.getElementById('projectName').value||"花境项目";
+  let tableHtml=`<table class="seedling-table" id="seedlingDetailTable"><thead><tr><th>序号</th><th>品种</th><th>角色</th><th>数量（株）</th><th>面积（平米）</th><th>种植密度（株/平米）</th><th>规格</th><th>占比 %</th></tr></thead><tbody>`;
+  rows.forEach(r=>{
+    tableHtml+=`<tr><td>${idx++}</td><td class="clickable-plant" data-name="${r.name}" data-img="${r.thumb||''}">${r.name}</td><td>${r.role}</td><td>${r.quantity}</td><td>${r.area.toFixed(1)}</td><td>${r.density}</td><td>${r.spec}</td><td>${r.percent}</td></tr>`;
+  });
+  tableHtml+=`</tbody></table>`;
+  document.getElementById('seedlingTableContainer').innerHTML=`<h3>${pName} · 苗木表</h3>`+tableHtml;
+  document.getElementById('seedlingSection').classList.remove("hidden");
+  document.querySelectorAll('.clickable-plant').forEach(el=>{
+    el.addEventListener('click',(e)=>{
+      e.stopPropagation();
+      let img=el.getAttribute('data-img'), name=el.getAttribute('data-name');
+      if(img){ document.getElementById('modalImage').src=img; document.getElementById('modalPlantName').innerText=name; document.getElementById('imageModal').style.display='flex'; }
+      else alert('暂无图片');
+    });
+  });
+}
+function exportExcel() {
+  if(currentUser?.role==='normal'){ alert("普通用户无权限导出Excel"); return; }
+  const tbl=document.querySelector('#seedlingDetailTable');
+  if(!tbl){ alert("请先生成苗木表"); return; }
+  const wb=XLSX.utils.book_new();
+  const ws=XLSX.utils.table_to_sheet(tbl,{raw:true});
+  ws['!cols']=[{wch:6},{wch:18},{wch:22},{wch:12},{wch:12},{wch:16},{wch:20},{wch:10}];
+  XLSX.utils.book_append_sheet(wb,ws,"苗木表");
+  XLSX.writeFile(wb,`${document.getElementById('projectName').value||"花境"}_苗木表.xlsx`);
+}
+function closeImageModal() { document.getElementById('imageModal').style.display='none'; }
+
+// ======================= 预设方案加载函数 =======================
+function applyPresetScheme(schemeKey) {
+  if (!schemeKey) return;
+  const scheme = PRESET_SCHEMES[schemeKey];
+  if (!scheme) return;
+  // 清空并设置选中ID
+  selectedFlowerIds = new Set(scheme.selectedFlowerIds);
+  // 重建 plantCustomData
+  const newMap = new Map();
+  // 先初始化所有品种数据（保持默认），再覆盖方案中有配置的
+  FLOWER_DB.forEach(f => {
+    newMap.set(f.id, {
+      customRole: f.role,
+      density: 25,
+      percentage: 0,
+      crownSpec: '35-50'
+    });
+  });
+  // 覆盖方案数据
+  scheme.plantCustomData.forEach(([id, data]) => {
+    if (newMap.has(id)) {
+      const existing = newMap.get(id);
+      Object.assign(existing, data);
+    }
+  });
+  plantCustomData = newMap;
+  // 刷新表格
+  renderSelectionTable();
+  alert(`已加载预设方案“${scheme.name}”，请点击“生成设计清单”查看效果。`);
+}
+
+// ======================= 登录逻辑与权限控制 =======================
+function disableMainContent(disabled) {
+  const main = document.getElementById('mainContent');
+  if(disabled) { main.classList.add('disabled'); document.body.classList.add('modal-open'); }
+  else { main.classList.remove('disabled'); document.body.classList.remove('modal-open'); }
+}
+function saveLoginState(remember, user) {
+  const data = { username: user.username, role: user.role, timestamp: Date.now() };
+  if(remember) {
+    let expiryDays = (user.role === 'admin') ? 30 : 7;
+    data.expiry = Date.now() + expiryDays * 24 * 3600 * 1000;
+    localStorage.setItem('fbdms_login', JSON.stringify(data));
+  } else {
+    sessionStorage.setItem('fbdms_login', JSON.stringify(data));
+  }
+}
+function clearLoginState() { localStorage.removeItem('fbdms_login'); sessionStorage.removeItem('fbdms_login'); }
+function tryAutoLogin() {
+  let stored = localStorage.getItem('fbdms_login');
+  let isSession = false;
+  if(!stored) { stored = sessionStorage.getItem('fbdms_login'); if(stored) isSession=true; }
+  if(stored) {
+    try {
+      const data = JSON.parse(stored);
+      if(data.expiry && Date.now() > data.expiry) { clearLoginState(); return false; }
+      const user = users.find(u=>u.username===data.username);
+      if(user) { currentUser = { username: user.username, role: user.role }; return true; }
+    } catch(e) {}
+  }
+  return false;
+}
+function onLoginSuccess(user, remember) {
+  currentUser = { username: user.username, role: user.role };
+  saveLoginState(remember, currentUser);
+  document.getElementById('loginOverlay').style.display = 'none';
+  disableMainContent(false);
+  applyRoleBasedUI();
+  renderSelectionTable();
+}
+function applyRoleBasedUI() {
+  const genBtn = document.getElementById('genSeedlingBtn');
+  const expBtn = document.getElementById('exportExcelBtn');
+  if(currentUser?.role === 'normal') {
+    genBtn.disabled = true; expBtn.disabled = true;
+    genBtn.title = "普通用户无权限"; expBtn.title = "普通用户无权限";
+  } else {
+    genBtn.disabled = false; expBtn.disabled = false;
+    genBtn.title = ""; expBtn.title = "";
+  }
+}
+function attemptLogin() {
+  const username = document.getElementById('loginUsername').value.trim();
+  const password = document.getElementById('loginPassword').value.trim();
+  const errorDiv = document.getElementById('loginError');
+  const loginBtn = document.getElementById('loginBtn');
+  if(lockUntil > Date.now()) {
+    const remain = Math.ceil((lockUntil - Date.now())/1000);
+    errorDiv.innerHTML = `尝试次数过多，请等待 ${remain} 秒`;
+    return;
+  }
+  const user = users.find(u=>u.username===username && u.password===password);
+  if(user) {
+    failCount = 0; errorDiv.innerHTML = '';
+    const remember = document.getElementById('rememberCheckbox').checked;
+    onLoginSuccess(user, remember);
+  } else {
+    failCount++;
+    if(failCount >= 5) {
+      lockUntil = Date.now() + 30000;
+      errorDiv.innerHTML = `密码错误次数过多，请等待30秒`;
+      loginBtn.disabled = true;
+      let remaining = 30;
+      if(countdownInterval) clearInterval(countdownInterval);
+      countdownInterval = setInterval(()=>{
+        remaining--;
+        if(remaining<=0) { clearInterval(countdownInterval); loginBtn.disabled=false; errorDiv.innerHTML=''; }
+        else errorDiv.innerHTML = `失败次数过多，请等待 ${remaining} 秒`;
+      },1000);
+    } else {
+      errorDiv.innerHTML = `用户名或密码错误，剩余尝试次数: ${5-failCount}`;
+    }
+  }
+}
+function logoutWithConfirm() {
+  if(confirm("确定要注销登录吗？您将需要重新登录才能使用系统。")) {
+    clearLoginState();
+    currentUser = null;
+    document.getElementById('loginOverlay').style.display = 'flex';
+    disableMainContent(true);
+    document.getElementById('loginUsername').value = '';
+    document.getElementById('loginPassword').value = '';
+    document.getElementById('loginError').innerHTML = '';
+    failCount = 0; lockUntil = 0;
+    if(countdownInterval) clearInterval(countdownInterval);
+    document.getElementById('loginBtn').disabled = false;
+    resetMyDesign();
+  }
+}
+
+// 绑定事件
+document.addEventListener("DOMContentLoaded", () => {
+  if(tryAutoLogin()) {
+    document.getElementById('loginOverlay').style.display = 'none';
+    disableMainContent(false);
+    applyRoleBasedUI();
+    renderSelectionTable();
+  } else {
+    disableMainContent(true);
+  }
+  document.getElementById('loginBtn').addEventListener('click', attemptLogin);
+  document.getElementById('logoutBtn').addEventListener('click', logoutWithConfirm);
+  document.getElementById('genListBtn').addEventListener('click', generateMyDesign);
+  document.getElementById('resetBtn').addEventListener('click', resetMyDesign);
+  document.getElementById('saveSchemeBtn').addEventListener('click', saveStateToFile);
+  document.getElementById('loadSchemeBtn').addEventListener('click', triggerLoadFile);
+  document.getElementById('exportPdfBtn').addEventListener('click', ()=>{ const el=document.getElementById("pdfContent"); if(!el||el.innerText.trim()==="") alert("请先生成设计清单"); else html2pdf().set({margin:10,filename:'花境设计方案.pdf',image:{type:'jpeg',quality:0.98},html2canvas:{scale:2},jsPDF:{unit:'mm',format:'a4',orientation:'portrait'}}).from(el).save(); });
+  document.getElementById('quickDownBtn').addEventListener('click', ()=>window.scrollTo({top:document.body.scrollHeight,behavior:'smooth'}));
+  document.getElementById('quickUpBottomBtn').addEventListener('click', ()=>window.scrollTo({top:0,behavior:'smooth'}));
+  document.getElementById('genSeedlingBtn').addEventListener('click', generateSeedlingTable);
+  document.getElementById('exportExcelBtn').addEventListener('click', exportExcel);
+  // 预设方案选择事件
+  document.getElementById('presetSchemeSelect').addEventListener('change', function(e) {
+    const val = this.value;
+    if (val) {
+      applyPresetScheme(val);
+    }
+    // 如果选择“请选择”，不做任何事，保留当前数据
+  });
+  const fileInput = document.getElementById('loadStateFileInput');
+  fileInput.addEventListener('change', (e) => { if(e.target.files.length) loadStateFromFile(e.target.files[0]); fileInput.value=''; });
+  document.getElementById('projectArea').addEventListener('input', ()=>syncTotalPercent());
+});
+</script>
+</body>
+</html>

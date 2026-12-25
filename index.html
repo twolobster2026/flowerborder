@@ -587,18 +587,59 @@ footer{
 </div>
 
 <script>
-// ======================= 用户数据库 =======================
-const DEFAULT_USERS = [
-  { username: "T001", password: "T001", role: "advanced" },
-  { username: "T002", password: "T002", role: "advanced" },
-  { username: "T003", password: "T003", role: "advanced" },
-  { username: "YWA2026", password: "YWA2026", role: "advanced" },
-  { username: "P001", password: "P001", role: "normal" },
-  { username: "P002", password: "P002", role: "normal" },
-  { username: "P003", password: "P003", role: "normal" },
-  { username: "twolobster", password: "2026", role: "admin" }
-];
-let users = [...DEFAULT_USERS];
+// ======================= 鉴权服务 =======================
+const AUTH_API = 'https://flowerborder-d2gx729qee6af041d-1417378750.ap-shanghai.app.tcloudbase.com/auth';
+const AUTH_ORIGIN = 'https://flowerborder-d2gx729qee6af041d-1417378750.ap-shanghai.app.tcloudbase.com';
+let authReqSeq = 0;
+// 用隐藏表单 + iframe + postMessage 调用云函数，绕开浏览器跨域限制（fetch 读不到跨域响应）
+function authRequest(payload) {
+  return new Promise((resolve, reject) => {
+    const frameName = 'authFrame' + (++authReqSeq);
+    const iframe = document.createElement('iframe');
+    iframe.name = frameName;
+    iframe.style.display = 'none';
+    document.body.appendChild(iframe);
+
+    const form = document.createElement('form');
+    form.method = 'POST';
+    form.action = AUTH_API;
+    form.target = frameName;
+    form.style.display = 'none';
+    Object.keys(payload || {}).forEach((key) => {
+      const input = document.createElement('input');
+      input.type = 'hidden';
+      input.name = key;
+      input.value = payload[key] == null ? '' : String(payload[key]);
+      form.appendChild(input);
+    });
+    document.body.appendChild(form);
+
+    let done = false;
+    let timer = null;
+    function cleanup() {
+      window.removeEventListener('message', onMessage);
+      clearTimeout(timer);
+      if(form.parentNode) form.parentNode.removeChild(form);
+      if(iframe.parentNode) iframe.parentNode.removeChild(iframe);
+    }
+    function finish(fn, value) {
+      if(done) return;
+      done = true;
+      cleanup();
+      fn(value);
+    }
+    function onMessage(e) {
+      if(e.origin !== AUTH_ORIGIN) return;
+      if(e.source !== iframe.contentWindow) return;
+      const data = e.data;
+      if(!data || typeof data !== 'object' || typeof data.code !== 'number') return;
+      finish(resolve, data);
+    }
+    timer = setTimeout(() => finish(reject, new Error('AUTH_TIMEOUT')), 10000);
+    window.addEventListener('message', onMessage);
+    form.submit();
+  });
+}
 
 let failCount = 0;
 let lockUntil = 0;
@@ -1412,33 +1453,33 @@ function disableMainContent(disabled) {
   else { main.classList.remove('disabled'); document.body.classList.remove('modal-open'); }
 }
 function saveLoginState(remember, user) {
-  const data = { username: user.username, role: user.role, timestamp: Date.now() };
-  if(remember) {
-    let expiryDays = (user.role === 'admin') ? 30 : 7;
-    data.expiry = Date.now() + expiryDays * 24 * 3600 * 1000;
-    localStorage.setItem('fbdms_login', JSON.stringify(data));
-  } else {
-    sessionStorage.setItem('fbdms_login', JSON.stringify(data));
-  }
+  const data = { username: user.username, role: user.role, token: user.token, timestamp: Date.now(), expiry: user.expiresAt || (Date.now() + 7 * 24 * 3600 * 1000) };
+  if(remember) localStorage.setItem('fbdms_login', JSON.stringify(data));
+  else sessionStorage.setItem('fbdms_login', JSON.stringify(data));
 }
 function clearLoginState() { localStorage.removeItem('fbdms_login'); sessionStorage.removeItem('fbdms_login'); }
-function tryAutoLogin() {
+async function tryAutoLogin() {
   let stored = localStorage.getItem('fbdms_login');
-  let isSession = false;
-  if(!stored) { stored = sessionStorage.getItem('fbdms_login'); if(stored) isSession=true; }
-  if(stored) {
-    try {
-      const data = JSON.parse(stored);
-      if(data.expiry && Date.now() > data.expiry) { clearLoginState(); return false; }
-      const user = users.find(u=>u.username===data.username);
-      if(user) { currentUser = { username: user.username, role: user.role }; return true; }
-    } catch(e) {}
+  if(!stored) stored = sessionStorage.getItem('fbdms_login');
+  if(!stored) return false;
+  let data;
+  try { data = JSON.parse(stored); } catch(e) { clearLoginState(); return false; }
+  if(!data.token || (data.expiry && Date.now() > data.expiry)) { clearLoginState(); return false; }
+  try {
+    const res = await authRequest({ action: 'verify', token: data.token });
+    if(res.code === 0 && res.data) {
+      currentUser = { username: res.data.username, role: res.data.role, token: data.token };
+      return true;
+    }
+    clearLoginState();
+    return false;
+  } catch(e) {
+    return false;
   }
-  return false;
 }
 function onLoginSuccess(user, remember) {
-  currentUser = { username: user.username, role: user.role };
-  saveLoginState(remember, currentUser);
+  currentUser = { username: user.username, role: user.role, token: user.token };
+  saveLoginState(remember, user);
   document.getElementById('loginOverlay').style.display = 'none';
   disableMainContent(false);
   applyRoleBasedUI();
@@ -1455,7 +1496,7 @@ function applyRoleBasedUI() {
     genBtn.title = ""; expBtn.title = "";
   }
 }
-function attemptLogin() {
+async function attemptLogin() {
   const username = document.getElementById('loginUsername').value.trim();
   const password = document.getElementById('loginPassword').value.trim();
   const errorDiv = document.getElementById('loginError');
@@ -1465,12 +1506,25 @@ function attemptLogin() {
     errorDiv.innerHTML = `尝试次数过多，请等待 ${remain} 秒`;
     return;
   }
-  const user = users.find(u=>u.username===username && u.password===password);
-  if(user) {
+  if(!username || !password) { errorDiv.innerHTML = '请输入用户名和密码'; return; }
+  loginBtn.disabled = true;
+  let res;
+  try {
+    res = await authRequest({ action: 'login', username, password });
+  } catch(e) {
+    loginBtn.disabled = false;
+    errorDiv.innerHTML = '无法连接登录服务，请检查网络后重试';
+    return;
+  }
+  if(res.code === 0 && res.data) {
     failCount = 0; errorDiv.innerHTML = '';
     const remember = document.getElementById('rememberCheckbox').checked;
-    onLoginSuccess(user, remember);
+    loginBtn.disabled = false;
+    onLoginSuccess(res.data, remember);
   } else {
+    loginBtn.disabled = false;
+    const msg = res.msg || '用户名或密码错误';
+    if(msg !== '用户名或密码错误') { errorDiv.innerHTML = msg; return; }
     failCount++;
     if(failCount >= 5) {
       lockUntil = Date.now() + 30000;
@@ -1505,8 +1559,8 @@ function logoutWithConfirm() {
 }
 
 // 绑定事件
-document.addEventListener("DOMContentLoaded", () => {
-  if(tryAutoLogin()) {
+document.addEventListener("DOMContentLoaded", async () => {
+  if(await tryAutoLogin()) {
     document.getElementById('loginOverlay').style.display = 'none';
     disableMainContent(false);
     applyRoleBasedUI();
